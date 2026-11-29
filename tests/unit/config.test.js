@@ -32,6 +32,7 @@ describe('loadConfig', () => {
   });
 
   test('accepts compatibility executable env vars', () => {
+    delete process.env.AICONTROL_EXECUTABLE;
     process.env.AICONTROL_EXECUTABLE_PATH = '/compat/aicontrol';
     expect(loadConfig().aicontrolExecutablePath).toBe('/compat/aicontrol');
 
