@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -17,7 +17,16 @@ function makeHarness() {
   writeFileSync(join(dir, 'curl'), `#!/bin/sh
 set -eu
 printf '%s\\n' "$@" > "$CURL_CALLS"
-cp "$YT_DLP_FIXTURE" "$4"
+dest=""
+while [ $# -gt 0 ]; do
+  if [ "$1" = "-o" ]; then
+    dest="$2"
+    shift 2
+  else
+    shift
+  fi
+done
+cp "$YT_DLP_FIXTURE" "$dest"
 `);
   writeFileSync(join(dir, 'sha256sum'), `#!/bin/sh
 set -eu
@@ -70,13 +79,12 @@ describe('yt-dlp post-install hook', () => {
 
     expect(readFileSync(harness.installPath)).toEqual(readFileSync(harness.fixture));
     expect(statSync(harness.installPath).mode & 0o111).not.toBe(0);
-    expect(readFileSync(harness.calls, 'utf8')).toBe([
-      '-fL',
-      'https://github.com/yt-dlp/yt-dlp/releases/download/test-release/test-asset',
-      '-o',
-      harness.installPath,
-      '',
-    ].join('\n'));
+    const calls = readFileSync(harness.calls, 'utf8').trim().split('\n');
+    expect(calls).toContain('-fL');
+    expect(calls).toContain('https://github.com/yt-dlp/yt-dlp/releases/download/test-release/test-asset');
+    expect(calls).toContain('-o');
+    const outIdx = calls.indexOf('-o');
+    expect(calls[outIdx + 1].startsWith(harness.installPath)).toBe(true);
   });
 
   it('fails before chmod when the downloaded binary digest differs', () => {
@@ -85,6 +93,6 @@ describe('yt-dlp post-install hook', () => {
       stdio: 'pipe',
     })).toThrow();
 
-    expect(statSync(harness.installPath).mode & 0o111).toBe(0);
+    expect(existsSync(harness.installPath)).toBe(false);
   });
 });

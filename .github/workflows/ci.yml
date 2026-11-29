@@ -98,22 +98,27 @@ jobs:
           npm ci
           npm install --no-save jest-junit
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
+      - name: Cache external Aicontrol browser bundle
+        id: aicontrol-bundle-cache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: ~/.cache/aicontrol-bundle
+          key: aicontrol-bundle-${{ runner.os }}-152.0.4-beta.30
 
-      - name: Install browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps firefox
+      - name: Fetch and verify external Aicontrol bundle
+        if: steps.aicontrol-bundle-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/aicontrol-bundle
+          curl -fSL "https://github.com/gogibeta/aicontrol-browser/releases/download/browser-v152.0.4-beta.30/aicontrol-152.0.4-beta.30-lin.x86_64.tar.gz" -o /tmp/aicontrol-bundle.tar.gz
+          curl -fSL "https://github.com/gogibeta/aicontrol-browser/releases/download/browser-v152.0.4-beta.30/aicontrol-152.0.4-beta.30-lin.x86_64.tar.gz.sha256" -o /tmp/aicontrol-bundle.tar.gz.sha256
+          echo "$(awk '{print $1}' /tmp/aicontrol-bundle.tar.gz.sha256)  /tmp/aicontrol-bundle.tar.gz" | sha256sum -c -
+          tar -xmzf /tmp/aicontrol-bundle.tar.gz -C ~/.cache/aicontrol-bundle
+          rm -f /tmp/aicontrol-bundle.tar.gz /tmp/aicontrol-bundle.tar.gz.sha256
 
-      - name: Install browser system deps (cache hit)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+      - name: Install Firefox runtime system deps
         run: npx playwright install-deps firefox
 
-      - name: Run e2e + browser-dependent unit tests
+      - name: Run e2e tests
         run: |
           xvfb-run --auto-servernum \
             node --experimental-vm-modules node_modules/.bin/jest \
@@ -121,15 +126,17 @@ jobs:
               --runInBand --forceExit
         env:
           CI: true
+          AICONTROL_EXECUTABLE: ${{ env.HOME }}/.cache/aicontrol-bundle/aicontrol-bin
 
       - name: Run browser-dependent unit tests
         run: |
           xvfb-run --auto-servernum \
             node --experimental-vm-modules node_modules/.bin/jest \
-              --testPathPatterns='tests/unit/(security|tabRecycling|cookies|timeoutContinuation|operationalFailures|tabLifecycleContract|browserRestart410)\.test' \
+              --testPathPatterns='tests/unit/(security|tabRecycling|cookies|timeoutContinuation|operationalFailures|tabLifecycleContract|browserRestart410|popupSelfClose)\.test' \
               --runInBand --forceExit
         env:
           CI: true
+          AICONTROL_EXECUTABLE: ${{ env.HOME }}/.cache/aicontrol-bundle/aicontrol-bin
 
   windows-e2e:
     runs-on: windows-latest
