@@ -19,10 +19,14 @@ else
 endif
 
 IMAGE        := aicontrol-browser:$(VERSION)-$(ARCH)
-AICONTROL_ZIP := dist/aicontrol-$(ARCH).zip
-YTDLP_BIN    := dist/yt-dlp-$(ARCH)
+AICONTROL_TGZ    := dist/aicontrol-$(VERSION)-$(RELEASE)-lin.$(AICONTROL_ARCH).tar.gz
+AICONTROL_SHA    := dist/aicontrol-$(VERSION)-$(RELEASE)-lin.$(AICONTROL_ARCH).tar.gz.sha256
+AICONTROL_BUNDLE := dist/aicontrol-bundle-$(AICONTROL_ARCH)
+YTDLP_BIN        := dist/yt-dlp-$(ARCH)
 
-AICONTROL_URL := https://github.com/daijro/aicontrol/releases/download/v$(VERSION)-$(RELEASE)/aicontrol-$(VERSION)-$(RELEASE)-lin.$(AICONTROL_ARCH).zip
+AICONTROL_RELEASE_URL := https://github.com/gogibeta/aicontrol-browser/releases/download/browser-v$(VERSION)-$(RELEASE)
+AICONTROL_URL         := $(AICONTROL_RELEASE_URL)/aicontrol-$(VERSION)-$(RELEASE)-lin.$(AICONTROL_ARCH).tar.gz
+AICONTROL_SHA_URL     := $(AICONTROL_URL).sha256
 YTDLP_URL    := https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux$(YTDLP_ARCH)
 
 .PHONY: build build-arm64 build-x86 fetch fetch-arm64 fetch-x86 up down reset clean
@@ -43,7 +47,7 @@ build-x86:
 	$(MAKE) build ARCH=x86_64
 
 ## Download both binaries into dist/ for the current ARCH
-fetch: $(AICONTROL_ZIP) $(YTDLP_BIN)
+fetch: $(AICONTROL_BUNDLE)/aicontrol-bin $(YTDLP_BIN)
 
 fetch-arm64:
 	$(MAKE) fetch ARCH=aarch64
@@ -51,9 +55,16 @@ fetch-arm64:
 fetch-x86:
 	$(MAKE) fetch ARCH=x86_64
 
-$(AICONTROL_ZIP):
-	mkdir -p dist
-	curl -fSL "$(AICONTROL_URL)" -o $@
+$(AICONTROL_BUNDLE)/aicontrol-bin:
+	mkdir -p dist "$(AICONTROL_BUNDLE)"
+	@if [ "$(AICONTROL_ARCH)" = "x86_64" ]; then \
+	  curl -fSL $(if $(HTTP_USER_AGENT),-A "$(HTTP_USER_AGENT)",) "$(AICONTROL_URL)" -o "$(AICONTROL_TGZ)" && \
+	  curl -fSL $(if $(HTTP_USER_AGENT),-A "$(HTTP_USER_AGENT)",) "$(AICONTROL_SHA_URL)" -o "$(AICONTROL_SHA)" && \
+	  (cd dist && sha256sum -c "$(notdir $(AICONTROL_SHA))") && \
+	  tar -xmzf "$(AICONTROL_TGZ)" -C "$(AICONTROL_BUNDLE)"; \
+	else \
+	  bash scripts/repackage-binary.sh --version "$(VERSION)" --release "$(RELEASE)" --arch "$(AICONTROL_ARCH)" --output-dir "$(AICONTROL_BUNDLE)"; \
+	fi
 
 $(YTDLP_BIN):
 	mkdir -p dist
