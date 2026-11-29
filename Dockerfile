@@ -69,22 +69,30 @@ RUN apt-get update && apt-get install -y \
 #     browser discoverable regardless of home directory or UID.
 ENV XDG_CACHE_HOME=/opt/aicontrol-cache
 ENV AICONTROL_INSTALL_DIR=/opt/aicontrol-cache/aicontrol
+ENV AICONTROL_EXECUTABLE=/opt/aicontrol-cache/aicontrol/aicontrol-bin
 
 # Note: unzip returns exit code 1 for warnings (Unicode filenames), so we use || true and verify
 # -f so a 404 fails here instead of writing "Not Found" into the .zip: without it the
 # build dies three commands later on "unzip: cannot find zipfile directory", which
 # points at the archive rather than at the URL that was actually wrong. Note the Linux
 # BuildKit supplies TARGETARCH; map its names to Aicontrol release asset names.
+COPY scripts/repackage-binary.sh /tmp/repackage-binary.sh
 RUN case "${TARGETARCH}" in \
       amd64) AICONTROL_ARCH="x86_64" ;; \
       arm64) AICONTROL_ARCH="arm64" ;; \
       *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
     && mkdir -p ${XDG_CACHE_HOME}/aicontrol \
-    && curl -fL -o /tmp/aicontrol.zip "https://github.com/daijro/aicontrol/releases/download/v${AICONTROL_VERSION}-${AICONTROL_RELEASE}/aicontrol-${AICONTROL_VERSION}-${AICONTROL_RELEASE}-lin.${AICONTROL_ARCH}.zip" \
-    && (unzip -q /tmp/aicontrol.zip -d ${XDG_CACHE_HOME}/aicontrol || true) \
-    && rm /tmp/aicontrol.zip \
-    && echo "{\"version\":\"${AICONTROL_VERSION}\",\"release\":\"${AICONTROL_RELEASE}\"}" > ${XDG_CACHE_HOME}/aicontrol/version.json \
+    && if [ "${AICONTROL_ARCH}" = "x86_64" ]; then \
+         curl -fSL -o /tmp/aicontrol.tar.gz "https://github.com/gogibeta/aicontrol-browser/releases/download/browser-v${AICONTROL_VERSION}-${AICONTROL_RELEASE}/aicontrol-${AICONTROL_VERSION}-${AICONTROL_RELEASE}-lin.x86_64.tar.gz" \
+         && curl -fSL -o /tmp/aicontrol.tar.gz.sha256 "https://github.com/gogibeta/aicontrol-browser/releases/download/browser-v${AICONTROL_VERSION}-${AICONTROL_RELEASE}/aicontrol-${AICONTROL_VERSION}-${AICONTROL_RELEASE}-lin.x86_64.tar.gz.sha256" \
+         && echo "$(awk '{print $1}' /tmp/aicontrol.tar.gz.sha256)  /tmp/aicontrol.tar.gz" | sha256sum -c - \
+         && tar -xmzf /tmp/aicontrol.tar.gz -C ${XDG_CACHE_HOME}/aicontrol \
+         && rm -f /tmp/aicontrol.tar.gz /tmp/aicontrol.tar.gz.sha256; \
+       else \
+         bash /tmp/repackage-binary.sh --version "${AICONTROL_VERSION}" --release "${AICONTROL_RELEASE}" --arch "${AICONTROL_ARCH}" --output-dir "${XDG_CACHE_HOME}/aicontrol"; \
+       fi \
+    && rm -f /tmp/repackage-binary.sh \
     && chmod -R a+rX ${XDG_CACHE_HOME} \
     && test -f ${XDG_CACHE_HOME}/aicontrol/aicontrol-bin && echo "Aicontrol installed successfully"
 
@@ -93,7 +101,6 @@ RUN case "${TARGETARCH}" in \
 WORKDIR /app
 
 COPY package.json package-lock.json postinstall.js ./
-COPY lib/aicontrol-download.js ./lib/
 COPY scripts/ ./scripts/
 # better-sqlite3 has no prebuild matching this node/arch, so npm ci falls back to
 # `node-gyp rebuild`, which fails on node:*-slim with "Error: not found: make".

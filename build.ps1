@@ -52,12 +52,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSCommandPath
 $DistDir = Join-Path $ProjectRoot 'dist'
-$AicontrolZip = Join-Path $DistDir "aicontrol-$Arch.zip"
+$AicontrolTgz = Join-Path $DistDir "aicontrol-$AicontrolVersion-$AicontrolRelease-lin.$AicontrolArch.tar.gz"
+$AicontrolSha = "$AicontrolTgz.sha256"
 $YtDlpBin = Join-Path $DistDir "yt-dlp-$Arch"
 $ImageTag = "aicontrol-browser:$AicontrolVersion-$Arch"
 $ContainerPort = 9377
 
-# Map architecture to upstream release filenames
+# Map architecture to Phase A release bundle filenames
 if ($Arch -eq 'aarch64') {
     $AicontrolArch = 'arm64'
     $YtDlpSuffix = '_aarch64'
@@ -66,7 +67,10 @@ if ($Arch -eq 'aarch64') {
     $YtDlpSuffix = ''
 }
 
-$AicontrolUrl = "https://github.com/daijro/aicontrol/releases/download/v$AicontrolVersion-$AicontrolRelease/aicontrol-$AicontrolVersion-$AicontrolRelease-lin.$AicontrolArch.zip"
+$AicontrolTgz = Join-Path $DistDir "aicontrol-$AicontrolVersion-$AicontrolRelease-lin.$AicontrolArch.tar.gz"
+$AicontrolSha = "$AicontrolTgz.sha256"
+$AicontrolUrl = "https://github.com/gogibeta/aicontrol-browser/releases/download/browser-v$AicontrolVersion-$AicontrolRelease/aicontrol-$AicontrolVersion-$AicontrolRelease-lin.$AicontrolArch.tar.gz"
+$AicontrolShaUrl = "$AicontrolUrl.sha256"
 $YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux$YtDlpSuffix"
 
 function Write-Step {
@@ -78,13 +82,21 @@ function Invoke-Fetch {
     Write-Step "Creating dist directory..."
     New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
 
-    if (-not (Test-Path $AicontrolZip)) {
-        Write-Step "Downloading Aicontrol browser ($AicontrolArch)..."
+    if (-not (Test-Path $AicontrolTgz)) {
+        Write-Step "Downloading Aicontrol release bundle ($AicontrolArch)..."
         Write-Host "  URL: $AicontrolUrl"
-        curl.exe -L -o $AicontrolZip $AicontrolUrl
-        Write-Host "  Downloaded: $(Get-Item $AicontrolZip | Select-Object -ExpandProperty Length) bytes"
+        curl.exe -fSL -o $AicontrolTgz $AicontrolUrl
+        curl.exe -fSL -o $AicontrolSha $AicontrolShaUrl
+        $expectedHash = (Get-Content $AicontrolSha | Select-Object -First 1).Split(' ')[0].Trim().ToLower()
+        $actualHash = (Get-FileHash -Algorithm SHA256 $AicontrolTgz).Hash.ToLower()
+        if ($actualHash -ne $expectedHash) {
+            Remove-Item -Force $AicontrolTgz
+            throw "SHA256 mismatch for $AicontrolTgz (expected $expectedHash, got $actualHash)"
+        }
+        Write-Host "  Verified SHA256: $actualHash"
+        Write-Host "  Downloaded: $(Get-Item $AicontrolTgz | Select-Object -ExpandProperty Length) bytes"
     } else {
-        Write-Host "  [SKIP] Aicontrol already downloaded"
+        Write-Host "  [SKIP] Aicontrol bundle already downloaded"
     }
 
     if (-not (Test-Path $YtDlpBin)) {

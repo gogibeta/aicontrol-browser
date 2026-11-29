@@ -127,16 +127,16 @@ If you only want the upstream browser server:
 
 ```bash
 npm install
-npm start   # downloads Aicontrol on first run (~300MB)
+npm start   # requires AICONTROL_EXECUTABLE to point at an external Aicontrol bundle (see below); the renamed build never downloads a browser
 ```
 
 Default port is `9377`. See [Environment Variables](#environment-variables).
 
-> **Note:** the postinstall script unsets `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` for itself before fetching the Aicontrol binary. Without that override, an exported `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` (common when Playwright is configured to use system Chrome) would silently skip the binary download and crash the server at runtime.
+> **Note:** the renamed build never downloads a browser. The postinstall script verifies `AICONTROL_EXECUTABLE` points at an external bundle (binary `aicontrol-bin` plus `properties.json`, `version.json`, and `fontconfig/` beside it) and warns if it is missing. Set `AICONTROL_EXECUTABLE` before `npm install` and when starting the server. The Phase A bundle is the release asset `aicontrol-152.0.4-beta.30-lin.x86_64.tar.gz` from `browser-v152.0.4-beta.30` (SHA256 `6fb9b9c81e01a90dd92bb3e657ad7949d728cac9339ac365ccff29dc743c3e2a`).
 >
-> **External Aicontrol executable:** set `AICONTROL_EXECUTABLE=/path/to/aicontrol-bin` before `npm install` and when starting the server to skip the bundled download and launch that executable. Compatibility aliases are `AICONTROL_EXECUTABLE_PATH` and `AICONTROL_EXECUTABLE_PATH`. This is useful for NixOS paths such as `/nix/store/.../aicontrol-bin`; the executable must come from a Aicontrol bundle that includes `properties.json`, `version.json`, and `fontconfig/`.
+> **External Aicontrol executable:** set `AICONTROL_EXECUTABLE=/path/to/aicontrol-bin` before `npm install` and when starting the server instead of any download — the renamed build has no bundled download. Compatibility alias: `AICONTROL_EXECUTABLE_PATH`. This is useful for NixOS paths such as `/nix/store/.../aicontrol-bin`; the executable must come from an Aicontrol bundle that includes `properties.json`, `version.json`, and `fontconfig/`.
 >
-> **Air-gapped or custom binary management:** prefer `AICONTROL_EXECUTABLE` when you already have a Aicontrol bundle. Otherwise disable the auto-fetch with `npm install --ignore-scripts` (skips lifecycle scripts for *every* dependency -- bluntest option) or, more surgically, `npm install --omit=optional` plus a manual `npx aicontrol-js fetch` step against your mirror. Note that `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install` no longer skips the Aicontrol download (the postinstall sanitizes the env locally); use `--ignore-scripts` or `AICONTROL_EXECUTABLE` for that.
+> **Air-gapped or custom binary management:** use `AICONTROL_EXECUTABLE` with an external bundle (the Phase A release asset `browser-v152.0.4-beta.30`, or a bundle produced by `scripts/repackage-binary.sh`). The renamed build has no auto-fetch: `aicontrol-js` is vendored with downloads disabled, so there is no browser fetch command at runtime. Do not use `npm install --ignore-scripts` to bypass the postinstall check unless your environment requires it — `postinstall.js` only verifies the external bundle is present.
 
 ### Docker
 
