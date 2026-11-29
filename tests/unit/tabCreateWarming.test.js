@@ -1,5 +1,5 @@
 /**
- * The first POST /tabs after an idle shutdown cold-launches Camoufox and
+ * The first POST /tabs after an idle shutdown cold-launches Aicontrol and
  * restores persisted storage state. Heavy restores (or two coalesced
  * first-hits) can overshoot the fixed tab-create budget by a hair even though
  * the coalesced build finishes microseconds later. Two guarantees are tested:

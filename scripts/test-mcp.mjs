@@ -2,7 +2,7 @@
 // Self-contained smoke test for mcp/server.mjs — no Jest, no REST server.
 // Verifies: handshake completes, all 31 tools are listed with valid schemas,
 // and an unknown tool call returns isError. Tool *execution* (which needs the
-// camofox REST server) is out of scope here.
+// aicontrol REST server) is out of scope here.
 //
 // Run: node scripts/test-mcp.mjs   (or `npm run test:mcp`)
 // Exits non-zero on any failure.
@@ -12,40 +12,40 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "..", "..");
-const SERVER = process.env.CAMOFOX_MCP_SERVER || resolve(ROOT, "mcp", "server.mjs");
+const SERVER = process.env.AICONTROL_MCP_SERVER || resolve(ROOT, "mcp", "server.mjs");
 
 const EXPECTED_TOOLS = [
-  "camofox_create_tab",
-  "camofox_snapshot",
-  "camofox_click",
-  "camofox_type",
-  "camofox_upload",
-  "camofox_navigate",
-  "camofox_scroll",
-  "camofox_screenshot",
-  "camofox_close_tab",
-  "camofox_evaluate",
-  "camofox_list_tabs",
-  "camofox_activate",
-  "camofox_ax",
-  "camofox_actionables",
-  "camofox_table_rows",
-  "camofox_mouse_wheel",
-  "camofox_drag",
-  "camofox_init_script",
-  "camofox_export_storage_state",
-  "camofox_import_local_storage",
-  "camofox_back",
-  "camofox_forward",
-  "camofox_refresh",
-  "camofox_press",
-  "camofox_select",
-  "camofox_viewport",
-  "camofox_wait",
-  "camofox_extract",
-  "camofox_links",
-  "camofox_images",
-  "camofox_import_cookies",
+  "aicontrol_create_tab",
+  "aicontrol_snapshot",
+  "aicontrol_click",
+  "aicontrol_type",
+  "aicontrol_upload",
+  "aicontrol_navigate",
+  "aicontrol_scroll",
+  "aicontrol_screenshot",
+  "aicontrol_close_tab",
+  "aicontrol_evaluate",
+  "aicontrol_list_tabs",
+  "aicontrol_activate",
+  "aicontrol_ax",
+  "aicontrol_actionables",
+  "aicontrol_table_rows",
+  "aicontrol_mouse_wheel",
+  "aicontrol_drag",
+  "aicontrol_init_script",
+  "aicontrol_export_storage_state",
+  "aicontrol_import_local_storage",
+  "aicontrol_back",
+  "aicontrol_forward",
+  "aicontrol_refresh",
+  "aicontrol_press",
+  "aicontrol_select",
+  "aicontrol_viewport",
+  "aicontrol_wait",
+  "aicontrol_extract",
+  "aicontrol_links",
+  "aicontrol_images",
+  "aicontrol_import_cookies",
 ];
 
 const proc = spawn(process.execPath, [SERVER], {
@@ -56,7 +56,7 @@ const proc = spawn(process.execPath, [SERVER], {
     HOME: process.env.HOME,
     USER: process.env.USER,
     NODE_OPTIONS: process.env.NODE_OPTIONS || "",
-    CAMOFOX_BASE_URL: "http://localhost:1",
+    AICONTROL_BASE_URL: "http://localhost:1",
   },
   stdio: ["pipe", "pipe", "pipe"],
 });
@@ -124,7 +124,7 @@ async function main() {
     capabilities: {},
     clientInfo: { name: "test", version: "0" },
   });
-  check("handshake returns server name", init.result.serverInfo.name === "camofox-browser", `got ${init.result.serverInfo?.name}`);
+  check("handshake returns server name", init.result.serverInfo.name === "aicontrol-browser", `got ${init.result.serverInfo?.name}`);
   notify("notifications/initialized");
 
   const list = await call("tools/list", {});
@@ -138,7 +138,7 @@ async function main() {
     check(`"${t.name}" has inputSchema.object`, t.inputSchema?.type === "object" && t.inputSchema.properties !== undefined);
   }
 
-  const nav = tools.find((t) => t.name === "camofox_navigate");
+  const nav = tools.find((t) => t.name === "aicontrol_navigate");
   const macros = nav.inputSchema.properties.macro.enum;
   check("navigate exposes google + reddit macros", macros.includes("@google_search") && macros.includes("@reddit_search"), `got ${macros.length} macros`);
   check("navigate has >=13 macros", macros.length >= 13, `got ${macros.length}`);

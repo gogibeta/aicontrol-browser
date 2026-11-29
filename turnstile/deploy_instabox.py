@@ -99,8 +99,8 @@ def main() -> None:
         "instaboxApiKey": key,
         "instaboxMachineId": machine,
         "instaboxApiUrl": api,
-        "camofoxUrl": "http://127.0.0.1:9377",
-        "solverPath": f"{REMOTE}/camofox_solve_rust",
+        "aicontrolUrl": "http://127.0.0.1:9377",
+        "solverPath": f"{REMOTE}/aicontrol_solve_rust",
         "solverPython": "",
         "timeoutMs": int(os.environ.get("TIMEOUT_MS") or 45000),
         "autoSolve": True,
@@ -108,24 +108,24 @@ def main() -> None:
     upload_bytes(machine, key, api, json.dumps(config).encode(), f"{REMOTE}/ext-config.json")
     exec_cmd(machine, key, api, f"chmod 600 {REMOTE}/ext-config.json")
 
-    bootstrap = ROOT / "turnstile" / "vm_setup_camofox.sh"
+    bootstrap = ROOT / "turnstile" / "vm_setup_aicontrol.sh"
     if not bootstrap.exists():
         raise SystemExit(f"{bootstrap} is missing from the checkout")
-    upload_bytes(machine, key, api, bootstrap.read_bytes(), f"{REMOTE}/vm_setup_camofox.sh")
-    safe_print("Bootstrap: vm_setup_camofox.sh")
+    upload_bytes(machine, key, api, bootstrap.read_bytes(), f"{REMOTE}/vm_setup_aicontrol.sh")
+    safe_print("Bootstrap: vm_setup_aicontrol.sh")
 
     if args.upload_only:
         print("Uploaded. Install with:")
-        print(f"  bash {REMOTE}/vm_setup_camofox.sh")
+        print(f"  bash {REMOTE}/vm_setup_aicontrol.sh")
         return
 
     print("Cloning the fork and running its installer (this takes a few minutes) ...")
     exec_cmd(
         machine, key, api,
-        f"chmod +x {REMOTE}/vm_setup_camofox.sh && "
-        f"rm -f {REMOTE}/camofox-setup.log && "
+        f"chmod +x {REMOTE}/vm_setup_aicontrol.sh && "
+        f"rm -f {REMOTE}/aicontrol-setup.log && "
         f"INSTABOX_API_KEY={key} INSTABOX_MACHINE_ID={machine} INSTABOX_API_URL={api} "
-        f"nohup bash {REMOTE}/vm_setup_camofox.sh > {REMOTE}/camofox-setup.log 2>&1 & echo started",
+        f"nohup bash {REMOTE}/vm_setup_aicontrol.sh > {REMOTE}/aicontrol-setup.log 2>&1 & echo started",
         timeout=30,
     )
 
@@ -134,8 +134,8 @@ def main() -> None:
         time.sleep(8)
         result = exec_cmd(
             machine, key, api,
-            f"tail -c 8000 {REMOTE}/camofox-setup.log 2>/dev/null; "
-            f"pgrep -f vm_setup_camofox.sh >/dev/null && echo STILL_RUNNING || echo SETUP_DONE",
+            f"tail -c 8000 {REMOTE}/aicontrol-setup.log 2>/dev/null; "
+            f"pgrep -f vm_setup_aicontrol.sh >/dev/null && echo STILL_RUNNING || echo SETUP_DONE",
             timeout=30,
         )
         out = (result.get("stdout") or "").strip()

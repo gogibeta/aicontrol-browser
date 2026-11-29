@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
-  "name": "Turnstile Auto Solver (InstaBox) - Firefox/Camoufox",
+  "name": "Turnstile Auto Solver (InstaBox) - Firefox/Aicontrol",
   "version": "1.1.0",
-  "description": "Auto-solves Cloudflare Turnstile widgets using our camofox-browser solver on InstaBox. No Apify.",
+  "description": "Auto-solves Cloudflare Turnstile widgets using our aicontrol-browser solver on InstaBox. No Apify.",
   "permissions": ["<all_urls>", "https://api.instabox.sh/*", "storage", "tabs", "activeTab"],
   "background": {
     "scripts": ["background.js"],

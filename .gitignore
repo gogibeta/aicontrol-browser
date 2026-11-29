@@ -36,8 +36,8 @@ Thumbs.db
 # .github/ — removed to allow CI workflow tracking
 fly.toml
 
-# Camoufox cache
-.camoufox/
+# Aicontrol cache
+.aicontrol/
 
 # Test artifacts
 test-results/

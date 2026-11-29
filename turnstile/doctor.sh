@@ -7,7 +7,7 @@
 #
 #   - Xvfb and xdotool       the display and the OS-level window activation
 #   - the Rust solver        the engine the extension execs
-#   - camofox.config.json    captchafix enabled, superseded plugins gone
+#   - aicontrol.config.json    captchafix enabled, superseded plugins gone
 #   - the plugin loaded      a healthy server without it clears nothing
 #   - the extension staged   BOTH manifests, because MV3 is useless to Firefox
 #   - yt-dlp                 the youtube plugin degrades silently without it
@@ -23,9 +23,9 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${REPO:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 WS="${WS:-/data/workspace}"
-PORT="${CAMOFOX_PORT:-9377}"
-LOG="$WS/camofox-browser.log"
-SOLVER="$WS/camofox_solve_rust"
+PORT="${AICONTROL_PORT:-9377}"
+LOG="$WS/aicontrol-browser.log"
+SOLVER="$WS/aicontrol_solve_rust"
 CHECK_SERVER=1
 for arg in "$@"; do
   [ "$arg" = "--no-server" ] && CHECK_SERVER=0
@@ -37,7 +37,7 @@ ok()   { printf '  ok    %s\n' "$*"; }
 bad()  { printf '  FAIL  %s\n' "$*"; FAILURES=$((FAILURES + 1)); }
 warn() { printf '  warn  %s\n' "$*"; WARNINGS=$((WARNINGS + 1)); }
 
-echo "camofox-browser doctor"
+echo "aicontrol-browser doctor"
 echo "  repo: $REPO"
 echo "  ws:   $WS"
 
@@ -63,13 +63,13 @@ if [ -x "$SOLVER" ]; then
 else
   bad "Rust solver missing at $SOLVER"
 fi
-if [ -f "$WS/camofox_solve.py" ] || [ -f "$WS/instabox_solver.py" ]; then
+if [ -f "$WS/aicontrol_solve.py" ] || [ -f "$WS/instabox_solver.py" ]; then
   warn "a stale Python solver is still on disk; the Rust binary is the only engine"
 fi
 
 echo
 echo "config"
-CFG="$REPO/camofox.config.json"
+CFG="$REPO/aicontrol.config.json"
 if [ -f "$CFG" ]; then
   if node -e '
       const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -81,11 +81,11 @@ if [ -f "$CFG" ]; then
     ' "$CFG"; then
     ok "captchafix enabled, superseded plugins absent"
   else
-    bad "camofox.config.json is not in a solvable state (see above)"
+    bad "aicontrol.config.json is not in a solvable state (see above)"
   fi
   # "desktop" versus "off" decides whether a challenge click lands: the solver
   # raises a real OS window before clicking, and a headless window swallows the
-  # pointer event. The installer passes CAMOFOX_INTERACTIVE=desktop to the server,
+  # pointer event. The installer passes AICONTROL_INTERACTIVE=desktop to the server,
   # but the file is the fallback, and a `git reset --hard` restores the committed
   # value -- so check the file too rather than trusting the launch environment.
   MODE=$(node -e '
@@ -96,7 +96,7 @@ if [ -f "$CFG" ]; then
   ' "$CFG")
   case "$MODE" in
     desktop) ok "interactive.mode is desktop (challenge clicks can land)" ;;
-    off)     warn "interactive.mode is off; fine only if CAMOFOX_INTERACTIVE=desktop is set for the server" ;;
+    off)     warn "interactive.mode is off; fine only if AICONTROL_INTERACTIVE=desktop is set for the server" ;;
     *)       bad "interactive.mode is '$MODE' (expected desktop or off)" ;;
   esac
 else
@@ -223,7 +223,7 @@ if [ "$CHECK_SERVER" = "1" ]; then
       warn "the log records a missing yt-dlp from a previous start"
     fi
     # The file's mode is a fallback; this is the value the launch actually used.
-    # A server started with CAMOFOX_INTERACTIVE=off cannot land a challenge click,
+    # A server started with AICONTROL_INTERACTIVE=off cannot land a challenge click,
     # and nothing else in the log says so plainly.
     LAUNCH_MODE=$(grep -o '"interactiveMode":"[a-z]*"' "$LOG" | tail -1 | sed 's/.*:"//;s/"$//')
     case "${LAUNCH_MODE:-}" in

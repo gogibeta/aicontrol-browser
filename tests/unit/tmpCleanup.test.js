@@ -8,7 +8,7 @@ import os from 'os';
 import { cleanupOrphanedTempFiles, cleanupStaleFirefoxProfiles, removeXvfbDisplayFiles } from '../../lib/tmp-cleanup.js';
 
 function makeTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'camofox-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'aicontrol-test-'));
 }
 
 describe('removeXvfbDisplayFiles', () => {
@@ -93,7 +93,7 @@ describe('cleanupOrphanedTempFiles', () => {
   });
 
   it('returns zeros for nonexistent tmpDir', () => {
-    const result = cleanupOrphanedTempFiles({ tmpDir: '/tmp/camofox-nonexistent-xyz' });
+    const result = cleanupOrphanedTempFiles({ tmpDir: '/tmp/aicontrol-nonexistent-xyz' });
     expect(result).toEqual({ scanned: 0, removed: 0, bytes: 0, skipped: 0 });
   });
 
@@ -118,8 +118,8 @@ describe('cleanupOrphanedTempFiles', () => {
 describe('cleanupStaleFirefoxProfiles', () => {
   it('preserves another server profile and defaults to no deletion', () => {
     const dir = makeTmpDir();
-    const owned = path.join(dir, 'camoufox-owned');
-    const other = path.join(dir, 'camoufox-other');
+    const owned = path.join(dir, 'aicontrol-owned');
+    const other = path.join(dir, 'aicontrol-other');
     try {
       fs.mkdirSync(owned);
       fs.mkdirSync(other);
@@ -135,8 +135,8 @@ describe('cleanupStaleFirefoxProfiles', () => {
   it('refuses a candidate outside the temporary root or redirected by a link', () => {
     const dir = makeTmpDir();
     const other = makeTmpDir();
-    const outside = path.join(other, 'camoufox-outside');
-    const link = path.join(dir, 'camoufox-link');
+    const outside = path.join(other, 'aicontrol-outside');
+    const link = path.join(dir, 'aicontrol-link');
     try {
       fs.mkdirSync(outside);
       fs.symlinkSync(outside, link, 'junction');
@@ -192,9 +192,9 @@ describe('cleanupStaleFirefoxProfiles', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('removes camoufox- prefixed temp dirs', () => {
+  it('removes aicontrol- prefixed temp dirs', () => {
     const dir = makeTmpDir();
-    const camoDir = path.join(dir, 'camoufox-session-xyz');
+    const camoDir = path.join(dir, 'aicontrol-session-xyz');
     fs.mkdirSync(camoDir);
     fs.writeFileSync(path.join(camoDir, 'state'), 'data');
     const oldTime = new Date(Date.now() - 5 * 60 * 1000);
@@ -240,7 +240,7 @@ describe('cleanupStaleFirefoxProfiles', () => {
   });
 
   it('handles nonexistent tmpDir gracefully', () => {
-    const result = cleanupStaleFirefoxProfiles({ tmpDir: '/tmp/camofox-nonexistent-dir-xyz' });
+    const result = cleanupStaleFirefoxProfiles({ tmpDir: '/tmp/aicontrol-nonexistent-dir-xyz' });
     expect(result.scanned).toBe(0);
   });
 });

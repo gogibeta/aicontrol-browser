@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-shot installer for the camofox-browser Turnstile kit.
+# One-shot installer for the aicontrol-browser Turnstile kit.
 #
 # This is the single source of truth for "install everything". It installs, in
 # one command and with no manual follow-up:
@@ -7,7 +7,7 @@
 #   1. node dependencies
 #   2. system packages the browser and the solver need (Xvfb, xdotool)
 #   3. a Rust toolchain, if none is present
-#   4. camofox.config.json -- MERGED, never overwritten, so a plugin list that
+#   4. aicontrol.config.json -- MERGED, never overwritten, so a plugin list that
 #      was already correct is not silently replaced by a shorter one
 #   5. every enabled plugin's own dependencies: apt.txt packages and
 #      post-install.sh hooks (the youtube plugin's pinned yt-dlp is one of them,
@@ -32,7 +32,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${REPO:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 WS="${WS:-/data/workspace}"
 DISPLAY_NUM="${DISPLAY_NUM:-:1}"
-PORT="${CAMOFOX_PORT:-9377}"
+PORT="${AICONTROL_PORT:-9377}"
 NO_START=0
 NO_DEPS=0
 NO_RUST=0
@@ -47,8 +47,8 @@ for arg in "$@"; do
 done
 
 export DISPLAY="$DISPLAY_NUM"
-SOLVER="$WS/camofox_solve_rust"
-LOG="$WS/camofox-browser.log"
+SOLVER="$WS/aicontrol_solve_rust"
+LOG="$WS/aicontrol-browser.log"
 
 # Optional .env (repo root or installer dir). Used only to seed the extension's
 # config.json and the InstaBox target; nothing here prints a value. Real
@@ -121,12 +121,12 @@ for bin in node npm git curl; do
 done
 NODE_MAJOR=$(node -v | sed 's/v\([0-9]*\).*/\1/')
 [ "$NODE_MAJOR" -ge 18 ] || die "node >= 18 required (found $(node -v))"
-[ -f "$REPO/server.js" ] || die "$REPO does not look like a camofox-browser checkout"
+[ -f "$REPO/server.js" ] || die "$REPO does not look like a aicontrol-browser checkout"
 mkdir -p "$WS"
 
 # ---------------------------------------------------------------------------
 say "[2/10] system packages (Xvfb for the virtual display, xdotool for the solver)"
-# xdotool is not optional: the solver raises and sizes the Camoufox window before
+# xdotool is not optional: the solver raises and sizes the Aicontrol window before
 # it clicks, because a background window can swallow the OS pointer event that a
 # Managed Challenge needs. Without it the solve still "runs" and quietly misses.
 DEPS_MISSING=0
@@ -170,14 +170,14 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-say "[5/10] merging camofox.config.json"
+say "[5/10] merging aicontrol.config.json"
 # Merge, do not overwrite. An install must not be able to delete a plugin the
 # operator enabled (vnc, a third-party plugin) or reset a tuning value. The
 # merge is a node script so the VM path, this installer and the InstaBox
 # installer all share one implementation.
-[ -f "$REPO/scripts/merge-camofox-config.mjs" ] \
-  || die "$REPO/scripts/merge-camofox-config.mjs is missing"
-node "$REPO/scripts/merge-camofox-config.mjs" "$REPO/camofox.config.json" \
+[ -f "$REPO/scripts/merge-aicontrol-config.mjs" ] \
+  || die "$REPO/scripts/merge-aicontrol-config.mjs is missing"
+node "$REPO/scripts/merge-aicontrol-config.mjs" "$REPO/aicontrol.config.json" \
   --drop ipv4fix --drop cloudflarefix \
   --enable youtube --enable persistence --enable captchafix \
   --interactive desktop
@@ -197,11 +197,11 @@ if [ -f "$REPO/scripts/install-plugin-deps.sh" ]; then
   if [ "$NO_DEPS" = "1" ] || ! have_root; then
     warn "skipping apt (--no-deps or no root); still running the post-install hooks"
     # shellcheck disable=SC2086
-    $SUDO env REPO_DIR="$REPO" SUDO="" CAMOFOX_DEPS_APT=0 \
+    $SUDO env REPO_DIR="$REPO" SUDO="" AICONTROL_DEPS_APT=0 \
       sh "$REPO/scripts/install-plugin-deps.sh" || PLUGIN_DEPS_OK=0
   else
     # shellcheck disable=SC2086
-    $SUDO env REPO_DIR="$REPO" SUDO="" CAMOFOX_DEPS_APT=1 \
+    $SUDO env REPO_DIR="$REPO" SUDO="" AICONTROL_DEPS_APT=1 \
       sh "$REPO/scripts/install-plugin-deps.sh" || PLUGIN_DEPS_OK=0
   fi
   [ "$PLUGIN_DEPS_OK" = "1" ] || warn "a plugin dependency step failed (see above)"
@@ -212,7 +212,7 @@ fi
 # ---------------------------------------------------------------------------
 say "[7/10] verifying the captchafix plugin"
 # captchafix is what makes Cloudflare Managed Challenges and click-through
-# captchas solvable at all. With Camoufox's defaults the challenge frame is
+# captchas solvable at all. With Aicontrol's defaults the challenge frame is
 # never created (COOP is on), and a page-coordinate click cannot reach a widget
 # inside a cross-origin frame. It also supersedes ipv4fix and cloudflarefix.
 PLUGIN="$REPO/plugins/captchafix/index.js"
@@ -224,7 +224,7 @@ echo "    using $PLUGIN"
 # ---------------------------------------------------------------------------
 say "[8/10] staging the extension and compiling the solver"
 # Two builds, because two different browsers consume it: Chrome/Edge/Chromium
-# read manifest.json (MV3), Firefox/Camoufox read manifest-firefox.json, which
+# read manifest.json (MV3), Firefox/Aicontrol read manifest-firefox.json, which
 # has to be renamed to manifest.json to be a valid add-on directory.
 EXT_SRC="$REPO/extension"
 [ -f "$EXT_SRC/manifest.json" ] || die "$EXT_SRC/manifest.json is missing"
@@ -263,7 +263,7 @@ if [ -n "${INSTABOX_API_KEY:-}" ]; then
       instaboxApiUrl: clean(process.env.INSTABOX_API_URL) || "https://api.instabox.sh/v1",
       solverPath: process.argv[1],
       solverPython: "",
-      camofoxUrl: `http://127.0.0.1:${clean(process.env.CAMOFOX_PORT) || 9377}`,
+      aicontrolUrl: `http://127.0.0.1:${clean(process.env.AICONTROL_PORT) || 9377}`,
       timeoutMs: Number(clean(process.env.TIMEOUT_MS)) || 45000,
       autoSolve: true,
     };
@@ -283,14 +283,14 @@ fi
 # One engine only: the Rust binary. No interpreter to keep in sync, and it
 # starts in ~4 ms. The Python solver stays in the repo as a readable reference
 # and is deliberately never installed.
-[ -f "$REPO/solver/camofox_solve.rs" ] || die "$REPO/solver/camofox_solve.rs is missing"
-echo "    compiling camofox_solve.rs"
-rustc --edition 2021 -O "$REPO/solver/camofox_solve.rs" -o "$SOLVER" \
+[ -f "$REPO/solver/aicontrol_solve.rs" ] || die "$REPO/solver/aicontrol_solve.rs is missing"
+echo "    compiling aicontrol_solve.rs"
+rustc --edition 2021 -O "$REPO/solver/aicontrol_solve.rs" -o "$SOLVER" \
   || die "the Rust solver failed to compile; refusing to start a browser that cannot solve"
 chmod +x "$SOLVER"
 # A stale Python solver from an earlier install would let someone point
 # solverPath at a second, unmaintained code path.
-rm -f "$WS/camofox_solve.py" "$WS/instabox_solver.py"
+rm -f "$WS/aicontrol_solve.py" "$WS/instabox_solver.py"
 # Smoke it: a compiled binary that cannot even parse an argument is worse than
 # no binary, because the failure surfaces 45 s into a solve.
 SMOKE=$("$SOLVER" '{}' 2>&1 | tail -1 || true)
@@ -301,14 +301,14 @@ esac
 
 # ---------------------------------------------------------------------------
 say "[9/10] starting the server on 127.0.0.1:$PORT (headed, DISPLAY=$DISPLAY_NUM)"
-BIN="${CAMOUFOX_EXECUTABLE:-/data/home/.cache/camoufox/camoufox-bin}"
+BIN="${AICONTROL_EXECUTABLE:-/data/home/.cache/aicontrol/aicontrol-bin}"
 if [ ! -x "$BIN" ]; then
-  BIN=$(find /data/home/.cache/camoufox /root/.cache/camoufox "$HOME/.cache/camoufox" \
-        -name camoufox-bin -type f 2>/dev/null | head -1)
+  BIN=$(find /data/home/.cache/aicontrol /root/.cache/aicontrol "$HOME/.cache/aicontrol" \
+        -name aicontrol-bin -type f 2>/dev/null | head -1)
 fi
 [ -n "${BIN:-}" ] && [ -x "$BIN" ] \
-  || die "Camoufox binary not found. Run 'npx camoufox-js fetch' (or npm run fetch-bin) first."
-echo "    camoufox: $BIN"
+  || die "Aicontrol binary not found. Run 'npx aicontrol-js fetch' (or npm run fetch-bin) first."
+echo "    aicontrol: $BIN"
 
 if [ "$NO_START" = "1" ]; then
   say "[10/10] skipped start (--no-start)"
@@ -317,16 +317,16 @@ if [ "$NO_START" = "1" ]; then
 fi
 
 pkill -f "node server.js" 2>/dev/null || true
-pkill -f "camoufox-server.py" 2>/dev/null || true
+pkill -f "aicontrol-server.py" 2>/dev/null || true
 sleep 2
 # Truncate: the plugin gate greps this file, and an old "plugin loaded" line from
 # a previous run would make a plugin-less server look fine.
 : > "$LOG"
 cd "$REPO"
-nohup env DISPLAY="$DISPLAY_NUM" NODE_ENV=development CAMOFOX_PORT="$PORT" \
-  CAMOFOX_INTERACTIVE=desktop CAMOFOX_BIND_HOST=127.0.0.1 \
-  CAMOUFOX_EXECUTABLE="$BIN" CAMOFOX_DISABLE_DEFAULT_ADDONS=1 \
-  CAMOFOX_CRASH_REPORT_ENABLED=false \
+nohup env DISPLAY="$DISPLAY_NUM" NODE_ENV=development AICONTROL_PORT="$PORT" \
+  AICONTROL_INTERACTIVE=desktop AICONTROL_BIND_HOST=127.0.0.1 \
+  AICONTROL_EXECUTABLE="$BIN" AICONTROL_DISABLE_DEFAULT_ADDONS=1 \
+  AICONTROL_CRASH_REPORT_ENABLED=false \
   BROWSER_RSS_RESTART_THRESHOLD_MB=6000 NATIVE_MEM_RESTART_THRESHOLD_MB=3000 \
   node server.js >> "$LOG" 2>&1 &
 echo "    server pid $!"

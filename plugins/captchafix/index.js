@@ -1,5 +1,5 @@
 /**
- * Captcha support for the Camoufox browser -- every kind, not just Turnstile.
+ * Captcha support for the Aicontrol browser -- every kind, not just Turnstile.
  *
  * The point of this plugin is that most modern captchas are not solved by
  * obtaining a token: they are solved by *clicking the widget in the live
@@ -8,7 +8,7 @@
  * puts three hard-won facts in one place:
  *
  * 1. THE CHALLENGE IFRAME OFTEN DOES NOT EXIST AT ALL.
- *    Camoufox defaults keep COOP on, so Cloudflare's challenge frame is never
+ *    Aicontrol defaults keep COOP on, so Cloudflare's challenge frame is never
  *    created: zero iframes, zero sitekeys, "Just a moment..." forever. The fix is
  *    one pref, `browser.tabs.remote.useCrossOriginOpenerPolicy = false`.
  *    Measured by toggling it alone: without it, never clears; with it, ~6s.
@@ -41,7 +41,7 @@
  * chris124567/cfsolve (MIT); this implementation is independent and MIT.
  */
 
-/** Chunk size camoufox-js uses when emitting CAMOU_CONFIG_<n>. */
+/** Chunk size aicontrol-js uses when emitting CAMOU_CONFIG_<n>. */
 const CHUNK_SIZE = 32767;
 
 /**

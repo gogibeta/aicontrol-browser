@@ -1,6 +1,6 @@
 /* Turnstile Auto Solver - background worker
  * Backend: InstaBox ONLY. No Apify. The extension calls the InstaBox exec API,
- * which runs our camofox-browser-based solver on the VM and returns a token.
+ * which runs our aicontrol-browser-based solver on the VM and returns a token.
  */
 const api = globalThis.browser || globalThis.chrome;
 
@@ -8,9 +8,9 @@ const DEFAULTS = {
   instaboxApiKey: '',
   instaboxMachineId: 'm_agq7thurpy4svui43m5r735hri',
   instaboxApiUrl: 'https://api.instabox.sh/v1',
-  solverPath: '/data/workspace/camofox_solve_rust',
+  solverPath: '/data/workspace/aicontrol_solve_rust',
   solverPython: '',
-  camofoxUrl: 'http://127.0.0.1:9377',
+  aicontrolUrl: 'http://127.0.0.1:9377',
   timeoutMs: 45000,
   autoSolve: true,
 };
@@ -94,7 +94,7 @@ async function solveOnInstabox(info, cfg) {
     action: info.action || '',
     cdata: info.cdata || '',
     timeoutMs: Number(cfg.timeoutMs) || 45000,
-    camofoxUrl: cfg.camofoxUrl || 'http://127.0.0.1:9377',
+    aicontrolUrl: cfg.aicontrolUrl || 'http://127.0.0.1:9377',
     // "auto" lets the solver decide: a Turnstile widget yields a token, a
     // Cloudflare Managed Challenge yields a cf_clearance cookie instead, and any
     // other provider yields its own token field.
@@ -156,7 +156,7 @@ async function solveOnInstabox(info, cfg) {
     captcha: result.captcha || info.kind || null,
     challenge: !!result.challenge,
     durationMs: result.durationMs,
-    method: result.method || 'camofox-browser',
+    method: result.method || 'aicontrol-browser',
     error: null,
   };
 }

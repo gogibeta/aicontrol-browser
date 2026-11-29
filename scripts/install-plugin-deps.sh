@@ -3,7 +3,7 @@
 #
 # Each plugin can ship an `apt.txt` (one package per line, `#` comments) and an
 # executable `post-install.sh`. Both are run for every plugin that is ENABLED in
-# camofox.config.json.
+# aicontrol.config.json.
 #
 # Historically this only ran during `docker build`, from /app, as root. The VM
 # install path did not run it at all, so an enabled plugin's dependencies were
@@ -16,22 +16,22 @@
 # Environment:
 #   REPO_DIR          repository root (default /app)
 #   SUDO              privilege prefix for apt (default: empty)
-#   CAMOFOX_DEPS_APT  1 to install apt packages, 0 to skip them (default 1)
-#   CAMOFOX_DEPS_STRICT 1 to exit non-zero when a hook fails (default 0)
+#   AICONTROL_DEPS_APT  1 to install apt packages, 0 to skip them (default 1)
+#   AICONTROL_DEPS_STRICT 1 to exit non-zero when a hook fails (default 0)
 set -u
 
 REPO_DIR="${REPO_DIR:-/app}"
-CONFIG="$REPO_DIR/camofox.config.json"
+CONFIG="$REPO_DIR/aicontrol.config.json"
 PLUGINS_DIR="$REPO_DIR/plugins"
 SUDO="${SUDO:-}"
-INSTALL_APT="${CAMOFOX_DEPS_APT:-1}"
-STRICT="${CAMOFOX_DEPS_STRICT:-0}"
+INSTALL_APT="${AICONTROL_DEPS_APT:-1}"
+STRICT="${AICONTROL_DEPS_STRICT:-0}"
 HOOK_FAILURES=0
 APT_FAILURES=0
 
 [ -d "$PLUGINS_DIR" ] || { echo "[install-plugin-deps] no plugins dir at $PLUGINS_DIR" >&2; exit 1; }
 
-# Read the enabled plugin list from camofox.config.json, or fall back to every
+# Read the enabled plugin list from aicontrol.config.json, or fall back to every
 # plugin directory. The fallback matters for a checkout whose config is missing.
 PLUGIN_LIST=""
 USE_ALL_PLUGINS=1

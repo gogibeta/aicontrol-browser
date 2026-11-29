@@ -1,6 +1,6 @@
 import { spawn } from 'child_process';
 import { once } from 'events';
-import { launchOptions } from 'camoufox-js';
+import { launchOptions } from '../../lib/aicontrol-js/index.js';
 import { firefox } from 'playwright-core';
 import { killProcessIds } from '../../lib/browser-processes.js';
 import {
@@ -17,13 +17,13 @@ const testOnWindows = process.platform === 'win32' ? test : test.skip;
 test('selects only a root process and its descendants', () => {
   const processes = [
     normalizeWindowsProcess({ ProcessId: 10, ParentProcessId: 1, Name: 'node.exe', CreationDate: 'one' }),
-    normalizeWindowsProcess({ ProcessId: 11, ParentProcessId: 10, Name: 'camoufox.exe', CreationDate: 'two' }),
+    normalizeWindowsProcess({ ProcessId: 11, ParentProcessId: 10, Name: 'aicontrol.exe', CreationDate: 'two' }),
     normalizeWindowsProcess({ ProcessId: 12, ParentProcessId: 11, Name: 'firefox.exe', CreationDate: 'three' }),
-    normalizeWindowsProcess({ ProcessId: 20, ParentProcessId: 1, Name: 'camoufox.exe', CreationDate: 'four' }),
+    normalizeWindowsProcess({ ProcessId: 20, ParentProcessId: 1, Name: 'aicontrol.exe', CreationDate: 'four' }),
   ];
   expect(selectWindowsProcessTree(10, processes).map(({ pid }) => pid)).toEqual([10, 11, 12]);
   expect(isWindowsBrowserProcess(processes[1])).toBe(true);
-  expect(isWindowsBrowserProcess({ name: 'node.exe', cmdline: 'camoufox.exe' })).toBe(false);
+  expect(isWindowsBrowserProcess({ name: 'node.exe', cmdline: 'aicontrol.exe' })).toBe(false);
   expect(isWindowsProcessCurrent(processes[1], processes)).toBe(true);
   expect(isWindowsProcessCurrent({ ...processes[1], startTime: 'reused' }, processes)).toBe(false);
 });
@@ -57,7 +57,7 @@ async function waitFor(condition, timeoutMs = 10_000) {
   throw new Error('condition was not met before timeout');
 }
 
-testOnWindows('production cleanup kills a real Camoufox process tree', async () => {
+testOnWindows('production cleanup kills a real Aicontrol process tree', async () => {
   let browser;
   try {
     const beforeLaunch = snapshotWindowsProcesses();

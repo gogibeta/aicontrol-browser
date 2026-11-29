@@ -84,7 +84,7 @@ describe('launch compatibility source contract', () => {
 
   test('falls back when optional GeoIP setup is unavailable', () => {
     const geoipFallback = sourceBetween(
-      'function isCamoufoxGeoipError',
+      'function isAicontrolGeoipError',
       'async function launchBrowserInstance()'
     );
     const launchBrowser = sourceBetween(

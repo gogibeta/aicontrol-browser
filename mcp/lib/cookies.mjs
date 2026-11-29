@@ -1,5 +1,5 @@
 /**
- * Cookie file reading and parsing for camofox-browser.
+ * Cookie file reading and parsing for aicontrol-browser.
  */
 
 import fs from 'fs/promises';

@@ -26,7 +26,7 @@ describe('Live Google Search', () => {
       const { tabId } = await client.createTab();
       
       // Use the @google_search macro
-      const result = await client.navigate(tabId, '@google_search Camoufox playwright browser');
+      const result = await client.navigate(tabId, '@google_search Aicontrol playwright browser');
       
       expect(result.ok).toBe(true);
       expect(result.url).toContain('google.com');
@@ -40,7 +40,7 @@ describe('Live Google Search', () => {
       
       // Should contain at least one of the search terms
       const containsSearchTerm = 
-        snapshot.snapshot.toLowerCase().includes('camoufox') ||
+        snapshot.snapshot.toLowerCase().includes('aicontrol') ||
         snapshot.snapshot.toLowerCase().includes('playwright') ||
         snapshot.snapshot.toLowerCase().includes('browser');
       

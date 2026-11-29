@@ -4,8 +4,8 @@ This is the investigation that produced the `captchafix` plugin. It started as
 "the Turnstile solver does not work on this site" and ended with a managed
 challenge clearing in 5 s.
 
-Measurements taken on InstaBox box `m_agranzllbyqcrmw6gkfbkrp42a` (`camofox-box`,
-4 vCPU / 8 GB, headed Camoufox on `DISPLAY=:1`).
+Measurements taken on InstaBox box `m_agranzllbyqcrmw6gkfbkrp42a` (`aicontrol-box`,
+4 vCPU / 8 GB, headed Aicontrol on `DISPLAY=:1`).
 
 ## 1. The target was not a Turnstile widget
 
@@ -49,7 +49,7 @@ reputation.
 
 ## 3. Root cause: the challenge iframe never existed
 
-Camoufox keeps COOP on by default, and with COOP on `challenges.cloudflare.com`
+Aicontrol keeps COOP on by default, and with COOP on `challenges.cloudflare.com`
 is never framed at all: zero iframes, zero sitekeys, stuck on "Just a moment..."
 indefinitely.
 
@@ -61,7 +61,7 @@ That one pref is the whole difference — verified by toggling it alone with
 everything else held constant. With it, the iframe appears and the challenge
 clears in ~6 s.
 
-`camoufox-js` calls this `disable_coop`. Two related prefs matter for the plugin's
+`aicontrol-js` calls this `disable_coop`. Two related prefs matter for the plugin's
 own code: `main_world_eval` (`allowMainWorld`) and an injected `forceScopeAccess`
 (`shadow-root-bypass`) that exposes `shadowRootUnl`.
 

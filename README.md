@@ -1,26 +1,26 @@
 <div align="center">
-  <img src="fox.png" alt="camofox-browser" width="200" />
-  <h1>camofox-browser</h1>
+  <img src="fox.png" alt="aicontrol-browser" width="200" />
+  <h1>aicontrol-browser</h1>
   <p><strong>Anti-detection browser server for AI agents, with captcha solving built in</strong></p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
-    <a href="https://github.com/gogibeta/camofox-browser/commits"><img src="https://img.shields.io/github/last-commit/gogibeta/camofox-browser" alt="GitHub last commit" /></a>
+    <a href="https://github.com/gogibeta/aicontrol-browser/commits"><img src="https://img.shields.io/github/last-commit/gogibeta/aicontrol-browser" alt="GitHub last commit" /></a>
   </p>
   <p>
-    Standing on the mighty shoulders of <a href="https://camoufox.com">Camoufox</a> - a Firefox fork with fingerprint spoofing at the C++ level.
+    Standing on the mighty shoulders of <a href="https://aicontrol.com">Aicontrol</a> - a Firefox fork with fingerprint spoofing at the C++ level.
   </p>
 </div>
 
 <br/>
 
-A fork of [camofox-browser](https://github.com/jo-inc/camofox-browser) that adds a
+A fork of [aicontrol-browser](https://github.com/jo-inc/aicontrol-browser) that adds a
 captcha-solving kit: a `captchafix` plugin that clears Cloudflare challenges and
 click-through widgets **inside the browser process**, a std-only Rust solver, and a
 Chrome/Firefox extension. Self-hosted. No captcha API, no third-party solver
 service, no per-solve fee.
 
 ```bash
-git clone https://github.com/gogibeta/camofox-browser && cd camofox-browser
+git clone https://github.com/gogibeta/aicontrol-browser && cd aicontrol-browser
 bash turnstile/install.sh
 # -> installs everything, starts a headed server, prints "RESULT: ready"
 ```
@@ -36,7 +36,7 @@ loaded. See [Captcha solving](#captcha-solving).
 
 AI agents need to browse the real web. Playwright gets blocked. Headless Chrome gets fingerprinted. Stealth plugins become the fingerprint.
 
-Camoufox patches Firefox at the **C++ implementation level** - `navigator.hardwareConcurrency`, WebGL renderers, AudioContext, screen geometry, WebRTC - all spoofed before JavaScript ever sees them. No shims, no wrappers, no tells.
+Aicontrol patches Firefox at the **C++ implementation level** - `navigator.hardwareConcurrency`, WebGL renderers, AudioContext, screen geometry, WebRTC - all spoofed before JavaScript ever sees them. No shims, no wrappers, no tells.
 
 This project wraps that engine in a REST API built for agents: accessibility snapshots instead of bloated HTML, stable element refs for clicking, and search macros for common sites.
 
@@ -67,7 +67,7 @@ answer a challenge that has already been issued.
 - **OpenAPI Docs** - auto-generated spec at [`/openapi.json`](http://localhost:9377/openapi.json) and interactive docs at [`/docs`](http://localhost:9377/docs)
 - **Structured Extract** - `POST /tabs/:tabId/extract` with a JSON Schema that maps properties to snapshot refs via `x-ref`
 - **Session Tracing** - opt-in per-session Playwright trace capture (screenshots + DOM snapshots + network) with API endpoints to list, fetch, and delete trace zips
-- **Telemetry** - [anonymized crash/hang telemetry](lib/reporter.js#L28-L290) via GitHub Issues, **off by default with no default endpoint**. Private domains are HMAC-hashed, paths/params stripped, tokens/IPs redacted. Turn on with `CAMOFOX_CRASH_REPORT_ENABLED=true` and point it at your own collector with `CAMOFOX_CRASH_REPORT_URL`.
+- **Telemetry** - [anonymized crash/hang telemetry](lib/reporter.js#L28-L290) via GitHub Issues, **off by default with no default endpoint**. Private domains are HMAC-hashed, paths/params stripped, tokens/IPs redacted. Turn on with `AICONTROL_CRASH_REPORT_ENABLED=true` and point it at your own collector with `AICONTROL_CRASH_REPORT_URL`.
 
 ## Optional Dependencies
 
@@ -86,8 +86,8 @@ a background window and quietly misses.
 ### The kit installer (recommended)
 
 ```bash
-git clone https://github.com/gogibeta/camofox-browser
-cd camofox-browser
+git clone https://github.com/gogibeta/aicontrol-browser
+cd aicontrol-browser
 bash turnstile/install.sh
 ```
 
@@ -96,7 +96,7 @@ It installs, with no manual follow-up:
 1. `xvfb` and `xdotool` — the virtual display, and the OS window activation the solver needs before it clicks
 2. a Rust toolchain if there is none — distro package first, rustup as a fallback
 3. node dependencies (`npm ci`)
-4. **merges** `camofox.config.json` rather than overwriting it
+4. **merges** `aicontrol.config.json` rather than overwriting it
 5. every enabled plugin's `apt.txt` and `post-install.sh` — this is what puts the pinned `yt-dlp` on the box
 6. both extension builds (`turnstile-ext` for Chrome MV3, `turnstile-ext-firefox` for Firefox MV2), with the InstaBox key seeded into each build's `config.json`
 7. the Rust solver, compiled from source and smoke-tested
@@ -127,20 +127,20 @@ If you only want the upstream browser server:
 
 ```bash
 npm install
-npm start   # downloads Camoufox on first run (~300MB)
+npm start   # downloads Aicontrol on first run (~300MB)
 ```
 
 Default port is `9377`. See [Environment Variables](#environment-variables).
 
-> **Note:** the postinstall script unsets `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` for itself before fetching the Camoufox binary. Without that override, an exported `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` (common when Playwright is configured to use system Chrome) would silently skip the binary download and crash the server at runtime.
+> **Note:** the postinstall script unsets `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` for itself before fetching the Aicontrol binary. Without that override, an exported `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` (common when Playwright is configured to use system Chrome) would silently skip the binary download and crash the server at runtime.
 >
-> **External Camoufox executable:** set `CAMOUFOX_EXECUTABLE=/path/to/camoufox-bin` before `npm install` and when starting the server to skip the bundled download and launch that executable. Compatibility aliases are `CAMOUFOX_EXECUTABLE_PATH` and `CAMOFOX_EXECUTABLE_PATH`. This is useful for NixOS paths such as `/nix/store/.../camoufox-bin`; the executable must come from a Camoufox bundle that includes `properties.json`, `version.json`, and `fontconfig/`.
+> **External Aicontrol executable:** set `AICONTROL_EXECUTABLE=/path/to/aicontrol-bin` before `npm install` and when starting the server to skip the bundled download and launch that executable. Compatibility aliases are `AICONTROL_EXECUTABLE_PATH` and `AICONTROL_EXECUTABLE_PATH`. This is useful for NixOS paths such as `/nix/store/.../aicontrol-bin`; the executable must come from a Aicontrol bundle that includes `properties.json`, `version.json`, and `fontconfig/`.
 >
-> **Air-gapped or custom binary management:** prefer `CAMOUFOX_EXECUTABLE` when you already have a Camoufox bundle. Otherwise disable the auto-fetch with `npm install --ignore-scripts` (skips lifecycle scripts for *every* dependency -- bluntest option) or, more surgically, `npm install --omit=optional` plus a manual `npx camoufox-js fetch` step against your mirror. Note that `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install` no longer skips the Camoufox download (the postinstall sanitizes the env locally); use `--ignore-scripts` or `CAMOUFOX_EXECUTABLE` for that.
+> **Air-gapped or custom binary management:** prefer `AICONTROL_EXECUTABLE` when you already have a Aicontrol bundle. Otherwise disable the auto-fetch with `npm install --ignore-scripts` (skips lifecycle scripts for *every* dependency -- bluntest option) or, more surgically, `npm install --omit=optional` plus a manual `npx aicontrol-js fetch` step against your mirror. Note that `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install` no longer skips the Aicontrol download (the postinstall sanitizes the env locally); use `--ignore-scripts` or `AICONTROL_EXECUTABLE` for that.
 
 ### Docker
 
-The included `Makefile` auto-detects your CPU architecture and pre-downloads Camoufox + yt-dlp binaries outside the Docker build, so rebuilds are fast (~30s vs ~3min).
+The included `Makefile` auto-detects your CPU architecture and pre-downloads Aicontrol + yt-dlp binaries outside the Docker build, so rebuilds are fast (~30s vs ~3min).
 
 > **The Docker image is the browser server, not the captcha kit.** Challenge solving
 > needs a real X display and `xdotool` to raise the browser window before clicking,
@@ -206,7 +206,7 @@ For Fly.io or other remote CI, you'll need a Dockerfile that downloads binaries 
 
 ### Railway
 
-A `railway.toml` is included. It uses `Dockerfile.ci` (which downloads binaries at build time) and maps Railway's `PORT` env var to `CAMOFOX_PORT` automatically.
+A `railway.toml` is included. It uses `Dockerfile.ci` (which downloads binaries at build time) and maps Railway's `PORT` env var to `AICONTROL_PORT` automatically.
 
 ```bash
 # Install Railway CLI, then:
@@ -216,7 +216,7 @@ railway up
 
 Set secrets via the Railway dashboard or CLI:
 ```bash
-railway variables set CAMOFOX_API_KEY="your-generated-key"
+railway variables set AICONTROL_API_KEY="your-generated-key"
 ```
 
 ## Captcha solving
@@ -231,7 +231,7 @@ This fork answers those, in three layers:
 | Layer | What it is | Where it runs |
 | --- | --- | --- |
 | `plugins/captchafix/` | Clicks the widget and waits for the token, or clears a Managed Challenge | **In the server process**, with Playwright |
-| `solver/camofox_solve.rs` | The Rust engine. Std-only, single file, no interpreter | Compiled on install to `camofox_solve_rust` |
+| `solver/aicontrol_solve.rs` | The Rust engine. Std-only, single file, no interpreter | Compiled on install to `aicontrol_solve_rust` |
 | `extension/` | Chrome MV3 + Firefox MV2 build, for solving in *your* browser | Loaded by you, one click |
 
 ### The plugin is what actually clears a challenge
@@ -270,11 +270,11 @@ reports `result: "clearance"` for it. A Turnstile widget yields a token.
 ### What you get back
 
 ```bash
-./camofox_solve_rust "$(printf '%s' '{"url":"https://example.com/login","siteKey":"0x4AAA...","timeoutMs":45000}' | base64 -w0)"
+./aicontrol_solve_rust "$(printf '%s' '{"url":"https://example.com/login","siteKey":"0x4AAA...","timeoutMs":45000}' | base64 -w0)"
 ```
 
 ```json
-{"result":"token","captcha":"turnstile","token":"0.abc...","durationMs":6348,"method":"camofox-rust"}
+{"result":"token","captcha":"turnstile","token":"0.abc...","durationMs":6348,"method":"aicontrol-rust"}
 ```
 
 `result` is one of `token`, `clearance`, or `none` (with an `error` explaining why).
@@ -282,7 +282,7 @@ reports `result: "clearance"` for it. A Turnstile widget yields a token.
 ### The extension
 
 The extension is for *your* browser: it watches for a widget and asks the solver
-on your box for a token. It is **not** how challenges get cleared inside Camoufox —
+on your box for a token. It is **not** how challenges get cleared inside Aicontrol —
 the plugin is.
 
 `install.sh` stages both builds and seeds each one's `config.json` (mode `600`,
@@ -299,7 +299,7 @@ A key you type into the popup always wins and survives a re-install.
 
 ### Cookie Import
 
-Import cookies from your browser into Camoufox to skip interactive login on sites like LinkedIn, Amazon, etc.
+Import cookies from your browser into Aicontrol to skip interactive login on sites like LinkedIn, Amazon, etc.
 
 #### Setup
 
@@ -313,15 +313,15 @@ openssl rand -hex 32
 **2. Set the environment variable before starting OpenClaw:**
 
 ```bash
-export CAMOFOX_API_KEY="your-generated-key"
+export AICONTROL_API_KEY="your-generated-key"
 openclaw start
 ```
 
 The same key is used by both the plugin (to authenticate requests) and the server (to verify them). Both run from the same environment -- set it once.
 
-> **Why an env var?** The key is a secret. Plugin config in `openclaw.json` is stored in plaintext, so secrets don't belong there. Set `CAMOFOX_API_KEY` in your shell profile, systemd unit, Docker env, or Fly.io secrets.
+> **Why an env var?** The key is a secret. Plugin config in `openclaw.json` is stored in plaintext, so secrets don't belong there. Set `AICONTROL_API_KEY` in your shell profile, systemd unit, Docker env, or Fly.io secrets.
 
-> **Cookie import is disabled by default.** If `CAMOFOX_API_KEY` is not set, the server rejects all cookie requests with 403.
+> **Cookie import is disabled by default.** If `AICONTROL_API_KEY` is not set, the server rejects all cookie requests with 403.
 
 **3. Export cookies from your browser:**
 
@@ -330,35 +330,35 @@ Install a browser extension that exports Netscape-format cookie files (e.g., "co
 **4. Place the cookie file:**
 
 ```bash
-mkdir -p ~/.camofox/cookies
-cp ~/Downloads/linkedin_cookies.txt ~/.camofox/cookies/linkedin.txt
+mkdir -p ~/.aicontrol/cookies
+cp ~/Downloads/linkedin_cookies.txt ~/.aicontrol/cookies/linkedin.txt
 ```
 
-The default directory is `~/.camofox/cookies/`. Override with `CAMOFOX_COOKIES_DIR`.
+The default directory is `~/.aicontrol/cookies/`. Override with `AICONTROL_COOKIES_DIR`.
 
 **5. Ask your agent to import them:**
 
 > Import my LinkedIn cookies from linkedin.txt
 
-The agent calls `camofox_import_cookies` -> reads the file -> POSTs to the server with the Bearer token -> cookies are injected into the browser session. Subsequent `camofox_create_tab` calls to linkedin.com will be authenticated.
+The agent calls `aicontrol_import_cookies` -> reads the file -> POSTs to the server with the Bearer token -> cookies are injected into the browser session. Subsequent `aicontrol_create_tab` calls to linkedin.com will be authenticated.
 
 #### How it works
 
 ```
-~/.camofox/cookies/linkedin.txt          (Netscape format, on disk)
+~/.aicontrol/cookies/linkedin.txt          (Netscape format, on disk)
         |
         v
-camofox_import_cookies tool              (parses file, filters by domain)
+aicontrol_import_cookies tool              (parses file, filters by domain)
         |
         v  POST /sessions/:userId/cookies
-        |  Authorization: Bearer <CAMOFOX_API_KEY>
+        |  Authorization: Bearer <AICONTROL_API_KEY>
         |  Body: { cookies: [Playwright cookie objects] }
         v
-camofox server                           (validates, sanitizes, injects)
+aicontrol server                           (validates, sanitizes, injects)
         |
         v  context.addCookies(...)
         |
-Camoufox browser session                 (authenticated browsing)
+Aicontrol browser session                 (authenticated browsing)
 ```
 
 - `cookiesPath` is resolved relative to the cookies directory -- path traversal outside it is blocked
@@ -367,17 +367,17 @@ Camoufox browser session                 (authenticated browsing)
 
 ### Session Persistence
 
-By default, camofox persists each user's cookies and localStorage to `~/.camofox/profiles/`. Sessions survive browser restarts -- log in once (via cookies or VNC), and subsequent sessions restore the authenticated state automatically.
+By default, aicontrol persists each user's cookies and localStorage to `~/.aicontrol/profiles/`. Sessions survive browser restarts -- log in once (via cookies or VNC), and subsequent sessions restore the authenticated state automatically.
 
 ```
-~/.camofox/
+~/.aicontrol/
 |-- cookies/          # Bootstrap cookie files (Netscape format)
 \-- profiles/         # Persisted session state (auto-managed)
     \-- <hashed-userId>/
         \-- storage_state.json
 ```
 
-Override the directory with `CAMOFOX_PROFILE_DIR` or set `"profileDir"` in the persistence plugin config. To disable persistence, set `"persistence": { "enabled": false }` in `camofox.config.json`.
+Override the directory with `AICONTROL_PROFILE_DIR` or set `"profileDir"` in the persistence plugin config. To disable persistence, set `"persistence": { "enabled": false }` in `aicontrol.config.json`.
 
 By default, storage state contains cookies and localStorage only. To also persist IndexedDB, set `"indexedDB": true` in the persistence plugin config. This captures all serializable IndexedDB records—not only authentication data—and may make snapshots significantly larger and checkpoints slower.
 
@@ -413,22 +413,22 @@ npx playwright show-trace session.zip
 curl -X DELETE http://localhost:9377/sessions/agent1/traces/trace-2026-04-18T04-05-00-abc.zip
 ```
 
-Why traces instead of video: Camoufox is Firefox-based, and Playwright's `recordVideo` is Chromium-only. Traces work on Firefox and give you more than video (network + DOM + console + screenshots).
+Why traces instead of video: Aicontrol is Firefox-based, and Playwright's `recordVideo` is Chromium-only. Traces work on Firefox and give you more than video (network + DOM + console + screenshots).
 
 Tracing cannot be toggled on an existing session. `DELETE /sessions/:userId` first if you need to change the flag.
 
-Storage defaults to `~/.camofox/traces/<hashed-userId>/` and is swept on server startup:
+Storage defaults to `~/.aicontrol/traces/<hashed-userId>/` and is swept on server startup:
 
-- `CAMOFOX_TRACES_DIR` - base directory (default: `~/.camofox/traces`)
-- `CAMOFOX_TRACES_MAX_BYTES` - max size per trace, removed at next startup if exceeded (default: 50MB)
-- `CAMOFOX_TRACES_TTL_HOURS` - traces older than this are removed at next startup (default: 24)
+- `AICONTROL_TRACES_DIR` - base directory (default: `~/.aicontrol/traces`)
+- `AICONTROL_TRACES_MAX_BYTES` - max size per trace, removed at next startup if exceeded (default: 50MB)
+- `AICONTROL_TRACES_TTL_HOURS` - traces older than this are removed at next startup (default: 24)
 
 #### Standalone server usage
 
 ```bash
 curl -X POST http://localhost:9377/sessions/agent1/cookies \
   -H 'Content-Type: application/json' \
-  -H 'Authorization: Bearer YOUR_CAMOFOX_API_KEY' \
+  -H 'Authorization: Bearer YOUR_AICONTROL_API_KEY' \
   -d '{"cookies":[{"name":"foo","value":"bar","domain":"example.com","path":"/","expires":-1,"httpOnly":false,"secure":false}]}'
 ```
 
@@ -436,24 +436,24 @@ curl -X POST http://localhost:9377/sessions/agent1/cookies \
 
 ```bash
 docker run -p 9377:9377 \
-  -e CAMOFOX_API_KEY="your-generated-key" \
-  -v ~/.camofox/cookies:/home/node/.camofox/cookies:ro \
-  camofox-browser
+  -e AICONTROL_API_KEY="your-generated-key" \
+  -v ~/.aicontrol/cookies:/home/node/.aicontrol/cookies:ro \
+  aicontrol-browser
 ```
 
 For Fly.io:
 ```bash
-fly secrets set CAMOFOX_API_KEY="your-generated-key"
+fly secrets set AICONTROL_API_KEY="your-generated-key"
 ```
 
 For Railway:
 ```bash
-railway variables set CAMOFOX_API_KEY="your-generated-key"
+railway variables set AICONTROL_API_KEY="your-generated-key"
 ```
 
 ### Proxy + GeoIP
 
-Route all browser traffic through a proxy with automatic locale, timezone, and geolocation derived from the proxy's IP address via Camoufox's built-in GeoIP.
+Route all browser traffic through a proxy with automatic locale, timezone, and geolocation derived from the proxy's IP address via Aicontrol's built-in GeoIP.
 
 **Simple proxy (single endpoint):**
 
@@ -488,15 +488,15 @@ docker run -p 9377:9377 \
   -e PROXY_PORT=46040 \
   -e PROXY_USERNAME=myuser \
   -e PROXY_PASSWORD=mypass \
-  camofox-browser
+  aicontrol-browser
 ```
 
 When a proxy is configured:
 - All traffic routes through the proxy
-- Camoufox's GeoIP automatically sets `locale`, `timezone`, and `geolocation` to match the proxy's exit IP
+- Aicontrol's GeoIP automatically sets `locale`, `timezone`, and `geolocation` to match the proxy's exit IP
 - Browser fingerprint (language, timezone, coordinates) is consistent with the proxy location
 
-Without a proxy, Camofox does not claim a geolocation or infer one from the host IP. To use a fixed direct-session identity, set both `CAMOFOX_LOCALE` and `CAMOFOX_TIMEZONE`; otherwise Camoufox keeps its own identity defaults.
+Without a proxy, Aicontrol does not claim a geolocation or infer one from the host IP. To use a fixed direct-session identity, set both `AICONTROL_LOCALE` and `AICONTROL_TIMEZONE`; otherwise Aicontrol keeps its own identity defaults.
 
 ### Telemetry
 
@@ -505,7 +505,7 @@ relays to the upstream author's Cloudflare Worker; in a self-hosted fork that wo
 mean your box quietly reporting crashes to a third party. So:
 
 - `crashReportEnabled` defaults to **false**
-- there is **no default relay URL** — `sendToRelay` returns `false` and sends nothing until you set `CAMOFOX_CRASH_REPORT_URL`
+- there is **no default relay URL** — `sendToRelay` returns `false` and sends nothing until you set `AICONTROL_CRASH_REPORT_URL`
 
 If you do want it, the machinery is unchanged. It files GitHub Issues automatically when:
 
@@ -519,7 +519,7 @@ Each report includes the failure type, stack trace, tab health counters (HTTP st
 
 ```
 lib/reporter.js (client, no secrets, no default URL)
-    |  anonymize -> POST $CAMOFOX_CRASH_REPORT_URL
+    |  anonymize -> POST $AICONTROL_CRASH_REPORT_URL
     v
 your collector (Cloudflare Worker, or anything that speaks the same JSON)
     |  validate -> rate-limit -> dedup -> create GitHub Issue
@@ -556,11 +556,11 @@ Duplicate issues are detected by stack signature and get a `+1` comment instead 
 
 ```bash
 # Telemetry is off unless you turn it on AND give it somewhere to send.
-export CAMOFOX_CRASH_REPORT_ENABLED=true
-export CAMOFOX_CRASH_REPORT_URL=https://your-endpoint.example.com/report
+export AICONTROL_CRASH_REPORT_ENABLED=true
+export AICONTROL_CRASH_REPORT_URL=https://your-endpoint.example.com/report
 
 # Adjust rate limit (default: 10 per hour)
-export CAMOFOX_CRASH_REPORT_RATE_LIMIT=5
+export AICONTROL_CRASH_REPORT_RATE_LIMIT=5
 ```
 
 #### Self-hosted telemetry endpoint
@@ -594,9 +594,9 @@ To file telemetry reports in your own GitHub repo:
    echo "your-org/your-repo" | npx wrangler secret put GH_REPO
    ```
 
-4. **Point camofox-browser to your endpoint:**
+4. **Point aicontrol-browser to your endpoint:**
    ```bash
-   export CAMOFOX_CRASH_REPORT_URL=https://your-worker.your-subdomain.workers.dev/report
+   export AICONTROL_CRASH_REPORT_URL=https://your-worker.your-subdomain.workers.dev/report
    ```
 
 5. **Verify:**
@@ -665,7 +665,7 @@ curl -X POST http://localhost:9377/tabs/TAB_ID/navigate \
 | `POST` | `/tabs/:id/click` | Click element by ref or CSS selector |
 | `POST` | `/tabs/:id/drag` | Perform an atomic trusted mouse drag from `{start:{x,y}}` to `{end:{x,y}}`; optional `steps`, `durationMs`, and `button` |
 | `POST` | `/tabs/:id/type` | Type text into element |
-| `POST` | `/tabs/:id/upload` | Attach files from `CAMOFOX_UPLOADS_DIR` to an upload control (`path`, optional `ref`/`selector`, `timeout`) |
+| `POST` | `/tabs/:id/upload` | Attach files from `AICONTROL_UPLOADS_DIR` to an upload control (`path`, optional `ref`/`selector`, `timeout`) |
 | `POST` | `/tabs/:id/press` | Press a keyboard key |
 | `POST` | `/tabs/:id/scroll` | Scroll page (up/down/left/right) |
 | `POST` | `/tabs/:id/navigate` | Navigate to URL or search macro |
@@ -721,7 +721,7 @@ Reddit macros return JSON directly (no HTML parsing needed):
 
 ## Browser Configuration
 
-Browser behavior can be tuned in `camofox.config.json`:
+Browser behavior can be tuned in `aicontrol.config.json`:
 
 ```json
 {
@@ -729,42 +729,42 @@ Browser behavior can be tuned in `camofox.config.json`:
 }
 ```
 
-`newPageTimeoutMs` controls how long tab creation waits for Firefox to create a page. If the context is unresponsive, Camofox replaces only that user's context and retries once. The default is 10 seconds.
+`newPageTimeoutMs` controls how long tab creation waits for Firefox to create a page. If the context is unresponsive, Aicontrol replaces only that user's context and retries once. The default is 10 seconds.
 
 ## Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `CAMOFOX_PORT` | Server port | `9377` |
+| `AICONTROL_PORT` | Server port | `9377` |
 | `PORT` | Server port (fallback, for platforms like Fly.io, Railway) | `9377` |
-| `CAMOFOX_BIND_HOST` | Optional server bind host. Set to `127.0.0.1` for loopback-only access or `0.0.0.0` for IPv4 on all interfaces. When unset, Node uses its default all-interface binding. | - |
-| `CAMOFOX_API_KEY` | Enable cookie import endpoint (disabled if unset) | - |
-| `CAMOFOX_ADMIN_KEY` | Required for `POST /stop` | - |
-| `CAMOFOX_ACCESS_KEY` | If set, all routes (except `/health`, cookie import, and `/stop`) require `Authorization: Bearer <key>`. Lets you safely expose the server beyond loopback. | - |
-| `CAMOFOX_EVALUATE_MAX_BODY_SIZE` | Max JSON request body size for `POST /tabs/:tabId/evaluate`; other JSON routes remain limited to `100kb`. | `1mb` |
-| `CAMOFOX_LOCALE` | Locale for an explicitly configured direct-session identity. Must be set with `CAMOFOX_TIMEZONE`. | - |
-| `CAMOFOX_TIMEZONE` | IANA timezone for an explicitly configured direct-session identity. Must be set with `CAMOFOX_LOCALE`. | - |
-| `CAMOFOX_OS` | OS used for the browser fingerprint: `windows`, `macos` or `linux`. Some bot managers reject Linux fingerprints, so Linux containers may want `windows`. | host OS |
-| `CAMOUFOX_EXECUTABLE` | External Camoufox executable to use instead of downloading/launching the bundled cache. Must point to a Camoufox bundle with sibling resources. | - |
-| `CAMOUFOX_EXECUTABLE_PATH` | Compatibility alias for `CAMOUFOX_EXECUTABLE` | - |
-| `CAMOFOX_EXECUTABLE_PATH` | Compatibility alias for `CAMOUFOX_EXECUTABLE` | - |
-| `CAMOFOX_DISABLE_DEFAULT_ADDONS` | Set to `1`/`true` to skip downloading and launching the default uBlock Origin (UBO) addon. Useful for deployments where the addons.mozilla.org download is unreliable or unwanted (a failed download otherwise leaves a broken addon cache that blocks startup). | `0` |
-| `CAMOFOX_COOKIES_DIR` | Directory for cookie files | `~/.camofox/cookies` |
-| `CAMOFOX_UPLOADS_DIR` | Directory allowed for `POST /tabs/:tabId/upload` file attachments. Paths outside it, including symlink escapes, are rejected. | `~/.camofox/uploads` |
-| `CAMOFOX_PROFILE_DIR` | Directory for persisted session profiles | `~/.camofox/profiles` |
-| `CAMOFOX_TRACES_DIR` | Directory for session trace zips | `~/.camofox/traces` |
-| `CAMOFOX_TRACES_MAX_BYTES` | Max size per trace, removed on next startup if exceeded | `52428800` (50MB) |
-| `CAMOFOX_TRACES_TTL_HOURS` | Traces older than this are swept on startup | `24` |
+| `AICONTROL_BIND_HOST` | Optional server bind host. Set to `127.0.0.1` for loopback-only access or `0.0.0.0` for IPv4 on all interfaces. When unset, Node uses its default all-interface binding. | - |
+| `AICONTROL_API_KEY` | Enable cookie import endpoint (disabled if unset) | - |
+| `AICONTROL_ADMIN_KEY` | Required for `POST /stop` | - |
+| `AICONTROL_ACCESS_KEY` | If set, all routes (except `/health`, cookie import, and `/stop`) require `Authorization: Bearer <key>`. Lets you safely expose the server beyond loopback. | - |
+| `AICONTROL_EVALUATE_MAX_BODY_SIZE` | Max JSON request body size for `POST /tabs/:tabId/evaluate`; other JSON routes remain limited to `100kb`. | `1mb` |
+| `AICONTROL_LOCALE` | Locale for an explicitly configured direct-session identity. Must be set with `AICONTROL_TIMEZONE`. | - |
+| `AICONTROL_TIMEZONE` | IANA timezone for an explicitly configured direct-session identity. Must be set with `AICONTROL_LOCALE`. | - |
+| `AICONTROL_OS` | OS used for the browser fingerprint: `windows`, `macos` or `linux`. Some bot managers reject Linux fingerprints, so Linux containers may want `windows`. | host OS |
+| `AICONTROL_EXECUTABLE` | External Aicontrol executable to use instead of downloading/launching the bundled cache. Must point to a Aicontrol bundle with sibling resources. | - |
+| `AICONTROL_EXECUTABLE_PATH` | Compatibility alias for `AICONTROL_EXECUTABLE` | - |
+| `AICONTROL_EXECUTABLE_PATH` | Compatibility alias for `AICONTROL_EXECUTABLE` | - |
+| `AICONTROL_DISABLE_DEFAULT_ADDONS` | Set to `1`/`true` to skip downloading and launching the default uBlock Origin (UBO) addon. Useful for deployments where the addons.mozilla.org download is unreliable or unwanted (a failed download otherwise leaves a broken addon cache that blocks startup). | `0` |
+| `AICONTROL_COOKIES_DIR` | Directory for cookie files | `~/.aicontrol/cookies` |
+| `AICONTROL_UPLOADS_DIR` | Directory allowed for `POST /tabs/:tabId/upload` file attachments. Paths outside it, including symlink escapes, are rejected. | `~/.aicontrol/uploads` |
+| `AICONTROL_PROFILE_DIR` | Directory for persisted session profiles | `~/.aicontrol/profiles` |
+| `AICONTROL_TRACES_DIR` | Directory for session trace zips | `~/.aicontrol/traces` |
+| `AICONTROL_TRACES_MAX_BYTES` | Max size per trace, removed on next startup if exceeded | `52428800` (50MB) |
+| `AICONTROL_TRACES_TTL_HOURS` | Traces older than this are swept on startup | `24` |
 | `MAX_SESSIONS` | Max concurrent browser sessions | `50` |
 | `MAX_TABS_PER_SESSION` | Max tabs per session | `10` |
 | `SESSION_TIMEOUT_MS` | Session inactivity timeout (0 = never) | `600000` (10min) |
 | `BROWSER_IDLE_TIMEOUT_MS` | Kill browser when idle (0 = never) | `300000` (5min) |
-| `CAMOFOX_INTERACTIVE` | Interactive browser mode: `desktop` opens a real local Camoufox window; `off` keeps normal headless behavior. Overrides `interactive.mode` in `camofox.config.json`. | `desktop` (this fork) |
+| `AICONTROL_INTERACTIVE` | Interactive browser mode: `desktop` opens a real local Aicontrol window; `off` keeps normal headless behavior. Overrides `interactive.mode` in `aicontrol.config.json`. | `desktop` (this fork) |
 | `HANDLER_TIMEOUT_MS` | Max time for any handler | `30000` (30s) |
-| `CAMOFOX_SHUTDOWN_TIMEOUT_MS` | Maximum time graceful shutdown waits for persistence checkpoints and browser/session cleanup before forcing exit. Must be a positive integer. | `45000` (45s) |
+| `AICONTROL_SHUTDOWN_TIMEOUT_MS` | Maximum time graceful shutdown waits for persistence checkpoints and browser/session cleanup before forcing exit. Must be a positive integer. | `45000` (45s) |
 | `MAX_CONCURRENT_PER_USER` | Concurrent request cap per user | `3` |
-| `MAX_OLD_SPACE_SIZE` | Node.js V8 JavaScript-heap limit (MB), passed to `node --max-old-space-size`. Raise it (e.g. `256`/`512`) if the Node process hits heap-allocation errors under heavy load. Note: this caps only the JS heap -- it does **not** bound the Camoufox/Firefox process tree or large external buffers (screenshots, download artifacts), which are the usual drivers of native-memory growth. For those, see `BROWSER_RSS_RESTART_THRESHOLD_MB` and `NATIVE_MEM_RESTART_THRESHOLD_MB`. | `128` |
-| `BROWSER_RSS_RESTART_THRESHOLD_MB` | Restart the browser when the Camoufox/Firefox process-tree RSS grows past this. Runs in both idle and active phases (active-phase restarts close live sessions first, so clients get a retryable `503`). | `1500` |
+| `MAX_OLD_SPACE_SIZE` | Node.js V8 JavaScript-heap limit (MB), passed to `node --max-old-space-size`. Raise it (e.g. `256`/`512`) if the Node process hits heap-allocation errors under heavy load. Note: this caps only the JS heap -- it does **not** bound the Aicontrol/Firefox process tree or large external buffers (screenshots, download artifacts), which are the usual drivers of native-memory growth. For those, see `BROWSER_RSS_RESTART_THRESHOLD_MB` and `NATIVE_MEM_RESTART_THRESHOLD_MB`. | `128` |
+| `BROWSER_RSS_RESTART_THRESHOLD_MB` | Restart the browser when the Aicontrol/Firefox process-tree RSS grows past this. Runs in both idle and active phases (active-phase restarts close live sessions first, so clients get a retryable `503`). | `1500` |
 | `NATIVE_MEM_RESTART_THRESHOLD_MB` | Restart the browser when Node's native (non-heap) memory grows past this above its idle baseline. Checked only while idle. | `300` |
 | `PROXY_STRATEGY` | Proxy mode: `backconnect` (rotating sticky sessions) or blank (single endpoint) | - |
 | `PROXY_PROTOCOL` | Proxy protocol: `http`, `https`, `socks4`, or `socks5`. | `http` |
@@ -778,10 +778,10 @@ Browser behavior can be tuned in `camofox.config.json`:
 | `PROXY_COUNTRY` | Target country for proxy geo-targeting | - |
 | `PROXY_STATE` | Target state/region for proxy geo-targeting | - |
 | `TAB_INACTIVITY_MS` | Close tabs idle longer than this | `300000` (5min) |
-| `CAMOFOX_CRASH_REPORT_ENABLED` | Enable anonymized crash/hang telemetry. Off unless set to `true`. | `false` |
-| `CAMOFOX_CRASH_REPORT_URL` | Telemetry endpoint ([self-hosted endpoint](#self-hosted-telemetry-endpoint)). No default: nothing is sent until this is set. | *(unset)* |
-| `CAMOFOX_CRASH_REPORT_REPO` | GitHub repo for telemetry issues | *(unset)* |
-| `CAMOFOX_CRASH_REPORT_RATE_LIMIT` | Max telemetry reports per hour | `10` |
+| `AICONTROL_CRASH_REPORT_ENABLED` | Enable anonymized crash/hang telemetry. Off unless set to `true`. | `false` |
+| `AICONTROL_CRASH_REPORT_URL` | Telemetry endpoint ([self-hosted endpoint](#self-hosted-telemetry-endpoint)). No default: nothing is sent until this is set. | *(unset)* |
+| `AICONTROL_CRASH_REPORT_REPO` | GitHub repo for telemetry issues | *(unset)* |
+| `AICONTROL_CRASH_REPORT_RATE_LIMIT` | Max telemetry reports per hour | `10` |
 | `ENABLE_VNC` | Enable VNC plugin for interactive browser access (`1`) | - |
 | `VNC_PASSWORD` | Password for VNC access (recommended in production) | - |
 | `VNC_BIND` | noVNC listen address; set `0.0.0.0` to reach noVNC through a published container port | `127.0.0.1` |
@@ -790,13 +790,13 @@ Browser behavior can be tuned in `camofox.config.json`:
 
 ## Interactive desktop browser
 
-Camofox is headless by default. On a machine with a local graphical desktop, opt in to a visible Camoufox window:
+Aicontrol is headless by default. On a machine with a local graphical desktop, opt in to a visible Aicontrol window:
 
 ```bash
-CAMOFOX_INTERACTIVE=desktop npm start
+AICONTROL_INTERACTIVE=desktop npm start
 ```
 
-Or set the same preference in `camofox.config.json` and restart the server:
+Or set the same preference in `aicontrol.config.json` and restart the server:
 
 ```json
 {
@@ -805,16 +805,16 @@ Or set the same preference in `camofox.config.json` and restart the server:
 ```
 
 **This fork ships `"mode": "desktop"` in the committed config**, because a captcha
-click is a real OS pointer event: the solver raises and sizes the Camoufox window
+click is a real OS pointer event: the solver raises and sizes the Aicontrol window
 before clicking, and a headless window swallows it. If you are not solving
-captchas, `CAMOFOX_INTERACTIVE=off` gives you the headless behavior back — the
+captchas, `AICONTROL_INTERACTIVE=off` gives you the headless behavior back — the
 environment variable overrides the file setting. `bash turnstile/doctor.sh` reports
 the mode the running server actually launched with, and fails if it is `off`.
 
 ## Architecture
 
 ```
-Browser Instance (Camoufox)
+Browser Instance (Aicontrol)
 \-- User Session (BrowserContext) - isolated cookies/storage
     |-- Tab Group (sessionKey: "conv1")
     |   |-- Tab (google.com)
@@ -829,7 +829,7 @@ When a session's tab limit is reached, the oldest/least-used tab is automaticall
 
 ## Security Model
 
-This section documents the security boundaries of camofox-browser for users and automated security reviewers.
+This section documents the security boundaries of aicontrol-browser for users and automated security reviewers.
 
 ### Code isolation
 
@@ -837,35 +837,35 @@ All `process.env` reads are centralized in `lib/config.js`. All `child_process` 
 
 ### No embedded secrets
 
-Zero credentials, private keys, API tokens, or signing keys ship in this package. All secrets are provided at runtime via environment variables (`CAMOFOX_API_KEY`, `CAMOFOX_ACCESS_KEY`) or are Cloudflare Worker environment secrets (telemetry endpoint GitHub App key).
+Zero credentials, private keys, API tokens, or signing keys ship in this package. All secrets are provided at runtime via environment variables (`AICONTROL_API_KEY`, `AICONTROL_ACCESS_KEY`) or are Cloudflare Worker environment secrets (telemetry endpoint GitHub App key).
 
 ### Cookie import is disabled by default
 
-The cookie import endpoint (`POST /sessions/:userId/cookies`) is gated behind `CAMOFOX_API_KEY`. If this env var is not set, the server rejects all cookie import requests with HTTP 403. Cookie files are read from a sandboxed directory (`~/.camofox/cookies/`) with path traversal protection -- attempts to escape the directory are blocked. Max 500 cookies per request, 5MB file size limit.
+The cookie import endpoint (`POST /sessions/:userId/cookies`) is gated behind `AICONTROL_API_KEY`. If this env var is not set, the server rejects all cookie import requests with HTTP 403. Cookie files are read from a sandboxed directory (`~/.aicontrol/cookies/`) with path traversal protection -- attempts to escape the directory are blocked. Max 500 cookies per request, 5MB file size limit.
 
 ### Access control
 
-`CAMOFOX_ACCESS_KEY` provides global bearer token authentication for all routes (except `/health`). When set, every request must include `Authorization: Bearer <key>`. Recommended for any deployment beyond localhost.
+`AICONTROL_ACCESS_KEY` provides global bearer token authentication for all routes (except `/health`). When set, every request must include `Authorization: Bearer <key>`. Recommended for any deployment beyond localhost.
 
 ### Binary download
 
-The Camoufox browser engine (~300MB) is downloaded at `npm install` time by [`camoufox-js`](https://www.npmjs.com/package/camoufox-js), an npm package maintained by the [Camoufox project](https://camoufox.com). It downloads from [official GitHub releases](https://github.com/nicedayzhu/camoufox/releases) with integrity verification handled by `camoufox-js`. No custom download URLs, no URL shorteners, no raw IP addresses.
+The Aicontrol browser engine (~300MB) is downloaded at `npm install` time by [`aicontrol-js`](https://www.npmjs.com/package/aicontrol-js), an npm package maintained by the [Aicontrol project](https://aicontrol.com). It downloads from [official GitHub releases](https://github.com/nicedayzhu/aicontrol/releases) with integrity verification handled by `aicontrol-js`. No custom download URLs, no URL shorteners, no raw IP addresses.
 
 ### Telemetry
 
-Anonymized crash/hang telemetry is **off by default and has no default endpoint**: this fork removed the hardcoded upstream Worker so a self-hosted box cannot report to a third party. The collector source is [in this repo](workers/crash-reporter/index.ts) and auditable; `GET /source` returns the deployed commit hash and sha256 so you can compare against the repo. To use it, set `CAMOFOX_CRASH_REPORT_ENABLED=true` **and** `CAMOFOX_CRASH_REPORT_URL` to your own collector. The reporter ([`lib/reporter.js` L28-290](lib/reporter.js#L28-L290)) applies paranoid anonymization: private domains are HMAC-hashed (not reversible), paths are stripped, tokens/IPs/emails are redacted. No page content, cookies, or user data is ever sent.
+Anonymized crash/hang telemetry is **off by default and has no default endpoint**: this fork removed the hardcoded upstream Worker so a self-hosted box cannot report to a third party. The collector source is [in this repo](workers/crash-reporter/index.ts) and auditable; `GET /source` returns the deployed commit hash and sha256 so you can compare against the repo. To use it, set `AICONTROL_CRASH_REPORT_ENABLED=true` **and** `AICONTROL_CRASH_REPORT_URL` to your own collector. The reporter ([`lib/reporter.js` L28-290](lib/reporter.js#L28-L290)) applies paranoid anonymization: private domains are HMAC-hashed (not reversible), paths are stripped, tokens/IPs/emails are redacted. No page content, cookies, or user data is ever sent.
 
 ### Session persistence
 
-The persistence plugin saves cookies and localStorage to `~/.camofox/profiles/<hashed-userId>/` so authenticated sessions survive browser restarts. UserIds are hashed for directory names. Disable via `camofox.config.json` by removing `persistence` from the plugins array.
+The persistence plugin saves cookies and localStorage to `~/.aicontrol/profiles/<hashed-userId>/` so authenticated sessions survive browser restarts. UserIds are hashed for directory names. Disable via `aicontrol.config.json` by removing `persistence` from the plugins array.
 
 ### Network access
 
-Outbound connections are made to: (1) URLs the agent navigates to (core functionality), (2) the telemetry endpoint — but only if you configure one, since this fork has no default. Inbound: the REST API on port 9377, bound to all interfaces by default or to `CAMOFOX_BIND_HOST` when configured, optionally protected by `CAMOFOX_ACCESS_KEY`. `turnstile/install.sh` binds it to `127.0.0.1`.
+Outbound connections are made to: (1) URLs the agent navigates to (core functionality), (2) the telemetry endpoint — but only if you configure one, since this fork has no default. Inbound: the REST API on port 9377, bound to all interfaces by default or to `AICONTROL_BIND_HOST` when configured, optionally protected by `AICONTROL_ACCESS_KEY`. `turnstile/install.sh` binds it to `127.0.0.1`.
 
 ### Subprocess usage
 
-Three subprocesses may be spawned: (1) the Camoufox browser engine (core functionality, `lib/launcher.js`), (2) yt-dlp for YouTube transcript extraction (optional, `plugins/youtube/youtube.js`), (3) `xdotool` and the compiled solver binary, which the captchafix plugin execs to raise the browser window and click a challenge. All are isolated in dedicated files separate from route handlers.
+Three subprocesses may be spawned: (1) the Aicontrol browser engine (core functionality, `lib/launcher.js`), (2) yt-dlp for YouTube transcript extraction (optional, `plugins/youtube/youtube.js`), (3) `xdotool` and the compiled solver binary, which the captchafix plugin execs to raise the browser window and click a challenge. All are isolated in dedicated files separate from route handlers.
 
 ## Testing
 
@@ -881,15 +881,13 @@ bash turnstile/doctor.sh  # is this host actually able to solve?
 
 ## Credits
 
-- [Camoufox](https://camoufox.com) - Firefox-based browser with C++ anti-detection
-- [Donate to Camoufox's original creator daijro](https://camoufox.com/about/)
-- [camofox-browser](https://github.com/jo-inc/camofox-browser) - the upstream server this fork is built on
+- Derived from Camoufox, the upstream Firefox anti-detection browser (https://camoufox.com), and the upstream server this fork is built on.
 - [OpenClaw](https://openclaw.ai) - Open-source AI agent framework
 - [germondai/trawl](https://github.com/germondai/trawl) and [cfsolve](https://github.com/chris124567/cfsolve) - reference implementations for the solver. Neither is vendored; the solver here is original, MIT-licensed code.
 
 ## Crypto Scam Warning
 
-Sketchy people are doing sketchy things with crypto tokens named "Camofox" now that this project is getting attention. **Camofox is not a crypto project and will never be one.** Any token, coin, or NFT using the Camofox name has nothing to do with us.
+Sketchy people are doing sketchy things with crypto tokens named "Aicontrol" now that this project is getting attention. **Aicontrol is not a crypto project and will never be one.** Any token, coin, or NFT using the Aicontrol name has nothing to do with us.
 
 ## License
 

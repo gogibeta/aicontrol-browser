@@ -13,12 +13,12 @@ describe('Tab Lifecycle', () => {
   
   // Server lifecycle managed by globalSetup/globalTeardown
   
-  test('health check returns camoufox engine', async () => {
+  test('health check returns aicontrol engine', async () => {
     const client = createClient(serverUrl);
     const health = await client.health();
     
     expect(health.ok).toBe(true);
-    expect(health.engine).toBe('camoufox');
+    expect(health.engine).toBe('aicontrol');
   });
   
   test('create tab without URL', async () => {

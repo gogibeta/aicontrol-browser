@@ -65,10 +65,10 @@ jobs:
           npm ci
           npm install --no-save jest-junit
 
-      - name: Install Camoufox
+      - name: Install Aicontrol
         run: npm run fetch-bin
         env:
-          # camoufox-js uses this for authenticated GitHub release lookups.
+          # aicontrol-js uses this for authenticated GitHub release lookups.
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Verify Windows process cleanup
@@ -147,10 +147,10 @@ jobs:
           npm ci
           npm install --no-save jest-junit
 
-      - name: Install Camoufox
+      - name: Install Aicontrol
         run: npm run fetch-bin
         env:
-          # camoufox-js uses this for authenticated GitHub release lookups.
+          # aicontrol-js uses this for authenticated GitHub release lookups.
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Run browser E2E tests

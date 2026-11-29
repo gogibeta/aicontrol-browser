@@ -11,18 +11,18 @@ endif
 
 # Map ARCH to the platform suffixes used by upstream release filenames
 ifeq ($(ARCH),aarch64)
-  CAMOUFOX_ARCH := arm64
+  AICONTROL_ARCH := arm64
   YTDLP_ARCH    := _aarch64
 else
-  CAMOUFOX_ARCH := x86_64
+  AICONTROL_ARCH := x86_64
   YTDLP_ARCH    :=
 endif
 
-IMAGE        := camofox-browser:$(VERSION)-$(ARCH)
-CAMOUFOX_ZIP := dist/camoufox-$(ARCH).zip
+IMAGE        := aicontrol-browser:$(VERSION)-$(ARCH)
+AICONTROL_ZIP := dist/aicontrol-$(ARCH).zip
 YTDLP_BIN    := dist/yt-dlp-$(ARCH)
 
-CAMOUFOX_URL := https://github.com/daijro/camoufox/releases/download/v$(VERSION)-$(RELEASE)/camoufox-$(VERSION)-$(RELEASE)-lin.$(CAMOUFOX_ARCH).zip
+AICONTROL_URL := https://github.com/daijro/aicontrol/releases/download/v$(VERSION)-$(RELEASE)/aicontrol-$(VERSION)-$(RELEASE)-lin.$(AICONTROL_ARCH).zip
 YTDLP_URL    := https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux$(YTDLP_ARCH)
 
 .PHONY: build build-arm64 build-x86 fetch fetch-arm64 fetch-x86 up down reset clean
@@ -30,9 +30,9 @@ YTDLP_URL    := https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp
 ## Build the Docker image for the current ARCH (default: x86_64)
 build: fetch
 	docker build --no-cache \
-	  --build-arg ARCH=$(CAMOUFOX_ARCH) \
-	  --build-arg CAMOUFOX_VERSION=$(VERSION) \
-	  --build-arg CAMOUFOX_RELEASE=$(RELEASE) \
+	  --build-arg ARCH=$(AICONTROL_ARCH) \
+	  --build-arg AICONTROL_VERSION=$(VERSION) \
+	  --build-arg AICONTROL_RELEASE=$(RELEASE) \
 	  -t $(IMAGE) .
 
 ## Convenience targets
@@ -43,7 +43,7 @@ build-x86:
 	$(MAKE) build ARCH=x86_64
 
 ## Download both binaries into dist/ for the current ARCH
-fetch: $(CAMOUFOX_ZIP) $(YTDLP_BIN)
+fetch: $(AICONTROL_ZIP) $(YTDLP_BIN)
 
 fetch-arm64:
 	$(MAKE) fetch ARCH=aarch64
@@ -51,9 +51,9 @@ fetch-arm64:
 fetch-x86:
 	$(MAKE) fetch ARCH=x86_64
 
-$(CAMOUFOX_ZIP):
+$(AICONTROL_ZIP):
 	mkdir -p dist
-	curl -fSL "$(CAMOUFOX_URL)" -o $@
+	curl -fSL "$(AICONTROL_URL)" -o $@
 
 $(YTDLP_BIN):
 	mkdir -p dist
@@ -63,14 +63,14 @@ up:
 	@if ! docker image inspect $(IMAGE) > /dev/null 2>&1; then \
 	  $(MAKE) build; \
 	fi
-	docker run -d --restart unless-stopped --name camofox-browser --shm-size=2g -p 9377:9377 $(IMAGE)
+	docker run -d --restart unless-stopped --name aicontrol-browser --shm-size=2g -p 9377:9377 $(IMAGE)
 
 down:
-	docker stop camofox-browser && docker rm camofox-browser
+	docker stop aicontrol-browser && docker rm aicontrol-browser
 
 reset:
-	-docker stop camofox-browser 2>/dev/null
-	-docker rm camofox-browser 2>/dev/null
+	-docker stop aicontrol-browser 2>/dev/null
+	-docker rm aicontrol-browser 2>/dev/null
 	-docker rmi $(IMAGE) 2>/dev/null
 	$(MAKE) build
 

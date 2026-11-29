@@ -1,39 +1,38 @@
 #!/usr/bin/env node
-// Download Camoufox at installation time without spawning a shell or `npx`.
-// Failures are warnings so restricted plugin-install environments can still
-// install the JavaScript package and fetch the browser later.
+// External-only build: the Aicontrol browser is never downloaded here.
+// It must be supplied as an external bundle via AICONTROL_EXECUTABLE.
+// This script only verifies that the configured external executable exists
+// and is executable; it never downloads anything.
 
 import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { downloadBundledCamoufox } from './lib/camoufox-download.js';
 
 const EXTERNAL_EXECUTABLE_ENV_VARS = [
-  'CAMOUFOX_EXECUTABLE',
-  'CAMOUFOX_EXECUTABLE_PATH',
-  'CAMOFOX_EXECUTABLE_PATH',
+  'AICONTROL_EXECUTABLE',
+  'AICONTROL_EXECUTABLE_PATH',
 ];
 
-function camoufoxCacheDir() {
+function aicontrolCacheDir() {
   const home = homedir();
   const plat = platform();
-  if (plat === 'darwin') return join(home, 'Library', 'Caches', 'camoufox');
+  if (plat === 'darwin') return join(home, 'Library', 'Caches', 'aicontrol');
   if (plat === 'win32') {
     const base = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
-    return join(base, 'camoufox', 'camoufox', 'Cache');
+    return join(base, 'aicontrol', 'aicontrol', 'Cache');
   }
-  return join(process.env.XDG_CACHE_HOME || join(home, '.cache'), 'camoufox');
+  return join(process.env.XDG_CACHE_HOME || join(home, '.cache'), 'aicontrol');
 }
 
 function warn(message) {
-  process.stderr.write(`[camofox-browser] postinstall warning: ${message}\n`);
+  process.stderr.write(`[aicontrol-browser] postinstall warning: ${message}\n`);
 }
 
 function fail(message) {
   warn(message);
-  warn('The Camoufox browser binary may not have been downloaded.');
-  warn('Run `npm run fetch-bin` manually before starting the server.');
+  warn('The Aicontrol browser binary was not found.');
+  warn('Set AICONTROL_EXECUTABLE to an Aicontrol bundle before starting the server.');
   process.exit(0);
 }
 
@@ -46,49 +45,35 @@ export function externalExecutableFromEnv(env = process.env) {
 }
 
 function assertExternalExecutable(path) {
-  if (!existsSync(path)) fail(`external Camoufox executable does not exist: ${path}`);
+  if (!existsSync(path)) fail(`external Aicontrol executable does not exist: ${path}`);
   const stat = statSync(path);
-  if (!stat.isFile()) fail(`external Camoufox executable is not a file: ${path}`);
+  if (!stat.isFile()) fail(`external Aicontrol executable is not a file: ${path}`);
   if (platform() !== 'win32') {
     try {
       accessSync(path, constants.X_OK);
     } catch {
-      fail(`external Camoufox executable is not executable: ${path}`);
+      fail(`external Aicontrol executable is not executable: ${path}`);
     }
   }
 }
 
 export async function main() {
-  if (process.env.CAMOFOX_SKIP_DOWNLOAD === '1' || process.env.CAMOFOX_SKIP_DOWNLOAD === 'true') {
-    process.stderr.write('[camofox-browser] postinstall: skipping binary download (CAMOFOX_SKIP_DOWNLOAD=1)\n');
-    return;
-  }
-
   const externalExecutable = externalExecutableFromEnv();
   if (externalExecutable) {
     assertExternalExecutable(externalExecutable.value);
     process.stdout.write(
-      `[camofox-browser] postinstall: ${externalExecutable.name} is set; skipping bundled Camoufox download.\n`
+      `[aicontrol-browser] postinstall: ${externalExecutable.name} is set; external Aicontrol bundle will be used.\n`
     );
     return;
   }
 
-  const versionFile = join(camoufoxCacheDir(), 'version.json');
+  const versionFile = join(aicontrolCacheDir(), 'version.json');
   if (existsSync(versionFile)) {
-    process.stdout.write('[camofox-browser] postinstall: Camoufox binary already cached.\n');
+    process.stdout.write('[aicontrol-browser] postinstall: Aicontrol bundle already prepared in cache.\n');
     return;
   }
 
-  try {
-    await downloadBundledCamoufox();
-  } catch (error) {
-    fail(`failed to download Camoufox: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (!existsSync(versionFile)) {
-    warn('Camoufox cache not populated after fetch.');
-    warn(`  Expected file: ${versionFile}`);
-    warn('  Manual fix: npm run fetch-bin');
-  }
+  fail('No external Aicontrol executable configured (AICONTROL_EXECUTABLE is not set).');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

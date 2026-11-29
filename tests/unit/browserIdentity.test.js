@@ -13,7 +13,7 @@ describe('browser identity options', () => {
     expect(launchLocale({ hasProxy: false, directIdentity })).toBe('en-AU');
   });
 
-  test('leaves proxy identity to Camoufox GeoIP', () => {
+  test('leaves proxy identity to Aicontrol GeoIP', () => {
     const directIdentity = { locale: 'en-AU', timezoneId: 'Australia/Sydney' };
     expect(contextIdentityOptions({ hasProxy: true, directIdentity })).toEqual({ permissions: ['geolocation'] });
     expect(launchLocale({ hasProxy: true, directIdentity })).toBeUndefined();

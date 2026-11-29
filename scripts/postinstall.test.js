@@ -1,20 +1,19 @@
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from '@jest/globals';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { spawnSync } from 'child_process';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { downloadBundledCamoufox } from '../lib/camoufox-download.js';
 import { externalExecutableFromEnv } from '../postinstall.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const tempDirs = [];
 
 function makeExecutable() {
-  const dir = mkdtempSync(join(tmpdir(), 'camofox-postinstall-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'aicontrol-postinstall-test-'));
   tempDirs.push(dir);
-  const executable = join(dir, 'camoufox-bin');
+  const executable = join(dir, 'aicontrol-bin');
   writeFileSync(executable, '#!/bin/sh\nexit 0\n');
   chmodSync(executable, 0o755);
   return executable;
@@ -49,46 +48,26 @@ afterEach(() => {
 });
 
 describe('postinstall external executable handling', () => {
-  test('uses CAMOUFOX_EXECUTABLE before compatibility aliases', () => {
+  test('uses AICONTROL_EXECUTABLE before compatibility aliases', () => {
     expect(externalExecutableFromEnv({
-      CAMOUFOX_EXECUTABLE: '/primary',
-      CAMOUFOX_EXECUTABLE_PATH: '/compat',
-      CAMOFOX_EXECUTABLE_PATH: '/legacy',
-    })).toEqual({ name: 'CAMOUFOX_EXECUTABLE', value: '/primary' });
+      AICONTROL_EXECUTABLE: '/primary',
+      AICONTROL_EXECUTABLE_PATH: '/compat',
+    })).toEqual({ name: 'AICONTROL_EXECUTABLE', value: '/primary' });
   });
 
-  test('skips bundled download when an external executable is configured', () => {
+  test('uses the external executable when configured (no bundled download)', () => {
     const executable = makeExecutable();
     const result = spawnSync(process.execPath, ['postinstall.js'], {
       cwd: join(__dirname, '..'),
       encoding: 'utf8',
       env: postinstallTestEnv({
-        CAMOUFOX_EXECUTABLE: executable,
+        AICONTROL_EXECUTABLE: executable,
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1',
       }),
     });
 
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('skipping bundled Camoufox download');
+    expect(result.stdout).toContain('external Aicontrol bundle will be used');
     expect(result.stderr).toBe('');
-  });
-});
-
-describe('postinstall downloader', () => {
-  test('uses camoufox-js without a package-owned child process', async () => {
-    const install = jest.fn().mockResolvedValue(undefined);
-    const downloadGeoIp = jest.fn();
-    const downloadAddons = jest.fn().mockResolvedValue(undefined);
-
-    await downloadBundledCamoufox({
-      createFetcher: () => ({ install }),
-      shouldDownloadGeoIp: true,
-      downloadGeoIp,
-      downloadAddons,
-    });
-
-    expect(install).toHaveBeenCalledTimes(1);
-    expect(downloadGeoIp).toHaveBeenCalledTimes(1);
-    expect(downloadAddons).toHaveBeenCalledTimes(1);
   });
 });

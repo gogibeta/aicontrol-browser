@@ -1,16 +1,16 @@
 #!/bin/bash
-# Local development script for camofox-browser
+# Local development script for aicontrol-browser
 # Usage: ./run.sh [-p port]
 # Example: ./run.sh -p 3001
 
-CAMOFOX_PORT=3000
+AICONTROL_PORT=3000
 while getopts "p:" opt; do
   case $opt in
-    p) CAMOFOX_PORT="$OPTARG" ;;
+    p) AICONTROL_PORT="$OPTARG" ;;
     *) echo "Usage: $0 [-p port]"; exit 1 ;;
   esac
 done
-export CAMOFOX_PORT
+export AICONTROL_PORT
 
 # Install deps if needed
 if [ ! -d "node_modules" ]; then
@@ -18,10 +18,11 @@ if [ ! -d "node_modules" ]; then
     npm install
 fi
 
-# Check if camoufox browser is installed
-if ! npx camoufox-js --version &> /dev/null 2>&1; then
-    echo "Fetching Camoufox browser..."
-    npx camoufox-js fetch
+# Check that the Aicontrol browser bundle is provided externally.
+# This build never downloads a browser; set AICONTROL_EXECUTABLE to an
+# Aicontrol bundle before starting the server.
+if [ -z "$AICONTROL_EXECUTABLE" ] && [ -z "$AICONTROL_EXECUTABLE_PATH" ]; then
+    echo "AICONTROL_EXECUTABLE is not set. Provide an Aicontrol browser bundle before starting the server."
 fi
 
 # Install nodemon globally if not available
@@ -30,8 +31,8 @@ if ! command -v nodemon &> /dev/null; then
     npm install -g nodemon
 fi
 
-echo "Starting camofox-browser on http://localhost:$CAMOFOX_PORT (with auto-reload)"
-echo "Logs: /tmp/camofox-browser.log"
+echo "Starting aicontrol-browser on http://localhost:$AICONTROL_PORT (with auto-reload)"
+echo "Logs: /tmp/aicontrol-browser.log"
 nodemon --watch server.js --exec "node --max-old-space-size=128 server.js" 2>&1 | while IFS= read -r line; do
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] $line"
-done | tee -a /tmp/camofox-browser.log
+done | tee -a /tmp/aicontrol-browser.log

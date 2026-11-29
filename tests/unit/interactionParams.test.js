@@ -88,7 +88,7 @@ describe('resolveViewportCenter', () => {
   });
 
   test('falls back to the page view when viewportSize() is null', async () => {
-    // Camoufox launches with no fixed viewport, so viewportSize() is null and
+    // Aicontrol launches with no fixed viewport, so viewportSize() is null and
     // the pre-fix code threw "Cannot read properties of null (reading width)",
     // surfacing as a 500 on every wheel call without a ref or coords.
     const page = {

@@ -71,7 +71,7 @@ function triageIssue({ body = '', labels = [] }) {
 describe('auto-close-old-reports triage workflow', () => {
   test('closes issue #10588 due to outdated version (v1.8.0 < v1.10.0)', () => {
     const issue10588Body = `
-> Auto-reported by camofox-crash-reporter. All data is anonymized.
+> Auto-reported by aicontrol-crash-reporter. All data is anonymized.
 
 ## Environment
 - **version:** 1.8.0

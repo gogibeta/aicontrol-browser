@@ -1,8 +1,8 @@
-# Captcha auto-solve kit for camofox-browser
+# Captcha auto-solve kit for aicontrol-browser
 
 A self-contained solver for Turnstile, Cloudflare Managed Challenges, and the
 other captcha families a page can put in front of you, running on top of this
-camofox-browser fork. No third-party captcha API, and no Apify dependency for
+aicontrol-browser fork. No third-party captcha API, and no Apify dependency for
 the extension path.
 
 Coverage is honest rather than total: it clears Cloudflare, it notices captchas
@@ -15,19 +15,19 @@ pretending. The table below is the real behaviour, measured.
 | --- | --- |
 | `turnstile/install.sh` | **The** installer. Installs everything, in one command. |
 | `turnstile/doctor.sh` | Reports what a solve silently depends on. Run it any time. |
-| `solver/camofox_solve.rs` | The solver: std-only Rust, compiled on install |
-| `solver/camofox_solve.py` | Same solver in Python, kept as a readable reference (not installed) |
+| `solver/aicontrol_solve.rs` | The solver: std-only Rust, compiled on install |
+| `solver/aicontrol_solve.py` | Same solver in Python, kept as a readable reference (not installed) |
 | `plugins/captchafix/` | Makes Cloudflare challenges solvable at all, and clears them in-process |
 | `extension/` | Chrome MV3 + Firefox MV2 auto-solve extension |
-| `scripts/merge-camofox-config.mjs` | Config merge shared by every install path |
+| `scripts/merge-aicontrol-config.mjs` | Config merge shared by every install path |
 | `turnstile/deploy_instabox.py` | Upload the kit to an InstaBox VM over its exec API |
 | `turnstile/vm_ext_test.py` | End-to-end extension test in a headed browser |
 
 ## Install
 
 ```bash
-git clone https://github.com/gogibeta/camofox-browser.git
-cd camofox-browser
+git clone https://github.com/gogibeta/aicontrol-browser.git
+cd aicontrol-browser
 bash turnstile/install.sh
 ```
 
@@ -39,7 +39,7 @@ That one command does all of this, with no manual follow-up:
 3. installs a Rust toolchain if there is none — distro package first, rustup as
    a fallback
 4. runs `npm ci`
-5. **merges** `camofox.config.json` (see below) rather than overwriting it
+5. **merges** `aicontrol.config.json` (see below) rather than overwriting it
 6. installs every enabled plugin's `apt.txt` and `post-install.sh` — this is what
    puts the YouTube plugin's pinned `yt-dlp` on the box
 7. verifies `plugins/captchafix/index.js` exists and parses, and removes the
@@ -57,27 +57,27 @@ bootstrap a toolchain, fail if `rustc` is absent).
 
 ### The config is merged, not replaced
 
-Every installer used to `cat >` a fixed `camofox.config.json` over the real one.
+Every installer used to `cat >` a fixed `aicontrol.config.json` over the real one.
 That is how a live box lost the `vnc` plugin and had `interactive.mode` reset
 from `desktop` to `off` by a re-deploy: the written file was a snapshot of what
 one install wanted, not a merge into what was already configured.
 
-`install.sh` calls `scripts/merge-camofox-config.mjs`, which:
+`install.sh` calls `scripts/merge-aicontrol-config.mjs`, which:
 
 - promotes the `["youtube","persistence"]` array form to the object form
 - adds captchafix, and drops `ipv4fix` / `cloudflarefix`
 - **preserves an explicitly disabled plugin** — `vnc: {enabled: false}` stays off
 - keeps per-plugin settings such as `vnc.resolution` and `persistence.profileDir`
-- backs up a config it cannot parse to `camofox.config.json.invalid-<ts>` instead
+- backs up a config it cannot parse to `aicontrol.config.json.invalid-<ts>` instead
   of discarding it
 
 ### Two other entry points, both thin
 
-`turnstile/vm_setup_camofox.sh` (used by the Apify kit) and
+`turnstile/vm_setup_aicontrol.sh` (used by the Apify kit) and
 `turnstile/deploy_instabox.py` deliberately do almost nothing themselves. They
 get the right checkout onto the box and then `exec` the checkout's own
 `install.sh`. They used to re-implement it line for line, and the copies drifted:
-the Apify path registered the plugin into `/data/home/camofox-browser`, a
+the Apify path registered the plugin into `/data/home/aicontrol-browser`, a
 directory the real checkout never uses, so it reported success while the live
 server on `/data/workspace` ran with no captchafix at all.
 
@@ -93,7 +93,7 @@ re-downloaded), and the solver is recompiled so an old binary never keeps
 running.
 
 If `turnstile/install.sh` is run from a checkout that is not at
-`/data/workspace/camofox-browser`, set `WS` and `REPO`:
+`/data/workspace/aicontrol-browser`, set `WS` and `REPO`:
 
 ```bash
 WS=/data/workspace REPO=$PWD bash turnstile/install.sh
@@ -113,7 +113,7 @@ the seeded extension config, `yt-dlp`, `/health`, and whether `captchafix`
 actually logged a load. It ends with `RESULT: ready` and exits 0, or lists the
 problems and exits 1.
 
-The launch-mode check exists because `camofox.config.json` is **tracked**: the
+The launch-mode check exists because `aicontrol.config.json` is **tracked**: the
 installer merges `desktop` in, but a plain `git pull` or `git reset --hard`
 restores whatever is committed. The committed value is `desktop` now, and doctor
 still reads the mode the running process launched with rather than trusting the
@@ -124,7 +124,7 @@ file, because a headless window silently swallows a challenge click.
 ```bash
 CFG='{"url":"https://demo.turnstile.workers.dev/","timeoutMs":45000}'
 ARG=$(printf '%s' "$CFG" | base64 -w0)
-/data/workspace/camofox_solve_rust "$ARG"            # the installed engine
+/data/workspace/aicontrol_solve_rust "$ARG"            # the installed engine
 ```
 
 One JSON line comes back:
@@ -132,7 +132,7 @@ One JSON line comes back:
 ```json
 {"token":"XXXX.DUMMY.TOKEN.XXXX","clearance":null,"result":"token",
  "captcha":"turnstile","challenge":false,"durationMs":7038,"error":null,
- "method":"camofox-rust","clicked":true,"url":"..."}
+ "method":"aicontrol-rust","clicked":true,"url":"..."}
 ```
 
 `result` is `token` (a captcha answer), `clearance` (a Cloudflare challenge was
@@ -270,7 +270,7 @@ byte-identical and the title never changes.
 
 Two things had to be fixed, and both live in the `captchafix` plugin:
 
-1. **The challenge iframe never existed.** Camoufox's defaults keep COOP on, so
+1. **The challenge iframe never existed.** Aicontrol's defaults keep COOP on, so
    `challenges.cloudflare.com` is never framed: zero iframes, zero sitekeys,
    stuck on "Just a moment..." for as long as you wait. Setting
    `browser.tabs.remote.useCrossOriginOpenerPolicy = false` makes the iframe
@@ -292,7 +292,7 @@ which kind of gate it hit.
 ## Which engine runs
 
 **There is one engine: the Rust solver.** `extension/background.js` defaults to
-`solverPath: /data/workspace/camofox_solve_rust` with an empty `solverPython`, so
+`solverPath: /data/workspace/aicontrol_solve_rust` with an empty `solverPython`, so
 the binary is executed directly. The popup exposes both fields if you need to
 point at something else, but the installer only ever produces the Rust binary.
 
@@ -302,11 +302,11 @@ readable reference and is **not installed**.
 
 | Engine | Path | Installed | Typical wall |
 | --- | --- | --- | --- |
-| Rust | `camofox_solve_rust` | always (the only one) | 8.1–9.0 s |
-| Python | `camofox_solve.py` | no — reference only | 9.4–9.6 s |
+| Rust | `aicontrol_solve_rust` | always (the only one) | 8.1–9.0 s |
+| Python | `aicontrol_solve.py` | no — reference only | 9.4–9.6 s |
 
 `rustc` is therefore a hard requirement: the installer fails loudly rather than
-starting a browser that cannot solve. Both engines drive the same camofox-browser
+starting a browser that cannot solve. Both engines drive the same aicontrol-browser
 HTTP API on `127.0.0.1:9377`; neither talks to Apify.
 
 ## How the click works (the part that took the longest)
@@ -353,7 +353,7 @@ answer it: the provider responds by opening a puzzle.
 
 ## Benchmarks
 
-InstaBox VM, 4 vCPU / 8 GB, headed Camoufox, all passing. The Rust column is what
+InstaBox VM, 4 vCPU / 8 GB, headed Aicontrol, all passing. The Rust column is what
 actually runs now; the Python column is the reference implementation.
 
 | Site | What it is | Plugin (in-process) | Solver (Rust) |
@@ -410,7 +410,7 @@ exec call being cold, not the extension (the same run a minute later was 10 s).
 Run it twice before believing a slow number.
 
 Per-solve Cloudflare time is identical (~6–9 s) in both languages. Rust wins on
-wall time because it reuses one keep-alive HTTP connection to camofox-browser
+wall time because it reuses one keep-alive HTTP connection to aicontrol-browser
 instead of opening a new TCP connection per evaluate/click (~10 per solve).
 A naive Rust client that reconnects each request is **slower** (26 s).
 
@@ -426,8 +426,7 @@ a page bug; no solver can fix a page that never renders a widget.
 - Keep `BROWSER_RSS_RESTART_THRESHOLD_MB=6000` and
   `NATIVE_MEM_RESTART_THRESHOLD_MB=3000`. The defaults (1500) restart the browser
   mid-solve once RSS passes ~1.7 GB.
-- The plugin config filename is `camofox.config.json` (camoFOX). A file named
-  `camoufox.config.json` is silently ignored and plugins never load.
+- The plugin config filename is exactly `aicontrol.config.json`. A file with any other name is silently ignored and plugins never load.
 - `/tabs/:id/evaluate` runs in an **isolated world**. `window.turnstile` is
   undefined there while an injected `<script>` in the page sees the real object.
   Never trust `evaluate()` globals for page JS state.
@@ -444,7 +443,7 @@ loading it is the last thing you do.
 Chrome / Edge / Chromium (MV3): `chrome://extensions` → Developer mode → Load
 unpacked → select `/data/workspace/turnstile-ext`.
 
-Firefox / Camoufox (MV2): `about:debugging#/runtime/this-firefox` → Load
+Firefox / Aicontrol (MV2): `about:debugging#/runtime/this-firefox` → Load
 Temporary Add-on → select `/data/workspace/turnstile-ext-firefox`
 (`manifest-firefox.json` has already been renamed to `manifest.json` there, so
 the directory is a valid add-on).
@@ -467,9 +466,9 @@ still looked configured.
 That config is read with `fetch()` on the extension's own origin, so it needs no
 `web_accessible_resources` entry and is not reachable from a page.
 
-**Camoufox itself does not load this extension**, and cannot be made to: an
+**Aicontrol itself does not load this extension**, and cannot be made to: an
 extension in `about:addons` is not what clears a challenge here. The thing that
-clears challenges inside Camoufox is the *plugin*, which runs in the server
+clears challenges inside Aicontrol is the *plugin*, which runs in the server
 process with Playwright and can click inside a cross-origin challenge frame — see
 `docs/managed-challenge.md`. The extension is for *your* browser, driving the
 solver on your box.

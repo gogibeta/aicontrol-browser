@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""InstaBox-side Turnstile solver that drives OUR camofox-browser server.
+"""InstaBox-side Turnstile solver that drives OUR aicontrol-browser server.
 
 No Apify, no direct Playwright connection. This script calls the local
-camofox-browser HTTP API (default http://127.0.0.1:9377), opens the target
-page in a headed Camoufox window on DISPLAY=:1, dismisses the Cloudflare
+aicontrol-browser HTTP API (default http://127.0.0.1:9377), opens the target
+page in a headed Aicontrol window on DISPLAY=:1, dismisses the Cloudflare
 outage popup once, clicks the Turnstile widget, and polls for the token.
 
 Input : base64 JSON on argv[1] (or raw JSON on stdin)
-        { "url", "siteKey", "action", "cdata", "timeoutMs", "camofoxUrl" }
+        { "url", "siteKey", "action", "cdata", "timeoutMs", "aicontrolUrl" }
 Output: one compact JSON line
         { "token", "durationMs", "error", "method", "popupClosed", "clicked", "url" }
 """
@@ -23,13 +23,13 @@ import urllib.error
 import urllib.request
 from uuid import uuid4
 
-DEFAULT_CAMOFOX = "http://127.0.0.1:9377"
+DEFAULT_AICONTROL = "http://127.0.0.1:9377"
 USER_ID = "turnstile-solver"
 # Click at most this many times per solve. A widget that has not accepted a click
 # by then is not going to; more clicks only add noise to the challenge.
 MAX_CLICK_ATTEMPTS = 4
 
-# NOTE: camofox evaluate() takes a JS *expression* string, so these must be
+# NOTE: aicontrol evaluate() takes a JS *expression* string, so these must be
 # immediately-invoked function expressions (IIFEs), not bare arrow functions.
 CLOSE_POPUPS_JS = """(() => {
   const vis = e => {
@@ -132,11 +132,11 @@ def get_args() -> dict:
 
 
 def fullscreen_desktop() -> None:
-    """Keep the Camoufox window filling the desktop."""
+    """Keep the Aicontrol window filling the desktop."""
     try:
         env = dict(os.environ, DISPLAY=":1")
         windows = subprocess.run(
-            ["xdotool", "search", "--class", "camoufox"],
+            ["xdotool", "search", "--class", "aicontrol"],
             env=env, capture_output=True, text=True, timeout=5,
         ).stdout.strip().splitlines()
         if not windows:
@@ -149,7 +149,7 @@ def fullscreen_desktop() -> None:
         pass
 
 
-class Camofox:
+class Aicontrol:
     def __init__(self, base: str):
         self.base = base.rstrip("/")
         self.session = "solve-" + uuid4().hex[:10]
@@ -168,7 +168,7 @@ class Camofox:
                 return json.loads(body) if body else {}
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:400]
-            raise RuntimeError(f"camofox HTTP {exc.code} on {path}: {detail}") from None
+            raise RuntimeError(f"aicontrol HTTP {exc.code} on {path}: {detail}") from None
 
     def open(self, url: str) -> str:
         res = self.call("POST", "/tabs", {
@@ -176,7 +176,7 @@ class Camofox:
         }, timeout=60)
         tab = res.get("tabId") or res.get("tab_id") or res.get("id")
         if not tab:
-            raise RuntimeError(f"camofox /tabs returned no tabId: {str(res)[:300]}")
+            raise RuntimeError(f"aicontrol /tabs returned no tabId: {str(res)[:300]}")
         return str(tab)
 
     def evaluate(self, tab: str, expression: str, timeout: int = 8):
@@ -201,7 +201,7 @@ class Camofox:
 def solve(cfg: dict) -> dict:
     url = cfg["url"]
     timeout = int(cfg.get("timeoutMs") or 45000)
-    camofox = Camofox(cfg.get("camofoxUrl") or DEFAULT_CAMOFOX)
+    aicontrol = Aicontrol(cfg.get("aicontrolUrl") or DEFAULT_AICONTROL)
 
     t0 = time.perf_counter()
     token = ""
@@ -213,11 +213,11 @@ def solve(cfg: dict) -> dict:
     error = None
 
     try:
-        tab = camofox.open(url)
+        tab = aicontrol.open(url)
         time.sleep(4)
 
         try:
-            popup_closed = int(camofox.evaluate(tab, CLOSE_POPUPS_JS) or 0)
+            popup_closed = int(aicontrol.evaluate(tab, CLOSE_POPUPS_JS) or 0)
         except Exception:
             popup_closed = 0
         time.sleep(1)
@@ -225,7 +225,7 @@ def solve(cfg: dict) -> dict:
         deadline = time.monotonic() + timeout / 1000
         while time.monotonic() < deadline:
             try:
-                token = camofox.evaluate(tab, TOKEN_JS, timeout=5) or ""
+                token = aicontrol.evaluate(tab, TOKEN_JS, timeout=5) or ""
             except Exception:
                 token = ""
             if token:
@@ -235,14 +235,14 @@ def solve(cfg: dict) -> dict:
                 next_click_at = time.monotonic() + 4.0
                 click_attempts += 1
                 try:
-                    camofox.evaluate(tab, WIDGET_SCROLL_JS, timeout=5)
+                    aicontrol.evaluate(tab, WIDGET_SCROLL_JS, timeout=5)
                 except Exception:
                     pass
                 time.sleep(0.4)
                 try:
-                    rect = camofox.evaluate(tab, WIDGET_RECT_JS, timeout=5)
+                    rect = aicontrol.evaluate(tab, WIDGET_RECT_JS, timeout=5)
                     if rect and "x" in rect and "y" in rect:
-                        camofox.click_xy(tab, rect["x"], rect["y"])
+                        aicontrol.click_xy(tab, rect["x"], rect["y"])
                         clicked = True
                 except Exception:
                     pass
@@ -252,7 +252,7 @@ def solve(cfg: dict) -> dict:
     finally:
         if tab:
             try:
-                camofox.call("DELETE", f"/tabs/{tab}?userId={USER_ID}", timeout=10)
+                aicontrol.call("DELETE", f"/tabs/{tab}?userId={USER_ID}", timeout=10)
             except Exception:
                 pass
 
@@ -263,7 +263,7 @@ def solve(cfg: dict) -> dict:
         "token": token or None,
         "durationMs": round((time.perf_counter() - t0) * 1000),
         "error": error,
-        "method": "camofox-browser",
+        "method": "aicontrol-browser",
         "popupClosed": popup_closed,
         "clicked": clicked,
         "url": url,
@@ -278,7 +278,7 @@ def main() -> None:
     except Exception as exc:
         result = {"token": None, "durationMs": 0,
                   "error": f"{type(exc).__name__}: {exc}",
-                  "method": "camofox-browser"}
+                  "method": "aicontrol-browser"}
     print(json.dumps(result, separators=(",", ":")))
 
 

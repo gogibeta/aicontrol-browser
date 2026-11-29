@@ -3,7 +3,7 @@
  *
  * Playwright 1.62's Firefox driver adds `isMobile` / `screenSize` fields to the
  * Juggler `Page.setViewportSize` and `Browser.setDefaultViewport` messages that
- * Camoufox 152 rejects. `stripViewportFields` removes exactly those fields
+ * Aicontrol 152 rejects. `stripViewportFields` removes exactly those fields
  * without mutating the caller's object. `installViewportTransportShim` reaches
  * the live transport defensively and wraps its `send` exactly once.
  */

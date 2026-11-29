@@ -4,10 +4,10 @@ import path from 'path';
 import { snapshotOwnedBrowserProcesses, survivingOwnedBrowserProcesses, profilePathsFromProcessSnapshot, completedBrowserProfilePaths } from '../../lib/process-ownership.js';
 
 test('profile cleanup requires completed close and confirmed absence of every captured PID', () => {
-  const snapshot = [{ pid: 101, cmdline: 'camoufox-bin\0-profile\0/tmp/camoufox-owned' }];
+  const snapshot = [{ pid: 101, cmdline: 'aicontrol-bin\0-profile\0/tmp/aicontrol-owned' }];
   const gone = () => { throw Object.assign(new Error('gone'), { code: 'ESRCH' }); };
   const uncertain = () => { throw Object.assign(new Error('denied'), { code: 'EPERM' }); };
-  expect([...completedBrowserProfilePaths(snapshot, true, gone)]).toEqual([path.resolve('/tmp/camoufox-owned')]);
+  expect([...completedBrowserProfilePaths(snapshot, true, gone)]).toEqual([path.resolve('/tmp/aicontrol-owned')]);
   expect(completedBrowserProfilePaths(snapshot, false, gone).size).toBe(0);
   expect(completedBrowserProfilePaths([], true, gone).size).toBe(0);
   expect(completedBrowserProfilePaths(snapshot, true, () => {}).size).toBe(0);
@@ -27,26 +27,26 @@ function proc(root, pid, ppid, cmdline, startTime = '10', comm = 'test') {
 
 test('profile path extraction accepts separate and equals-form profile arguments', () => {
   const profiles = profilePathsFromProcessSnapshot([
-    { cmdline: '/cache/camoufox-bin\0-profile\0/tmp/playwright_firefoxdev_profile-live\0-foreground' },
-    { cmdline: '/cache/camoufox-bin\0--profile=/tmp/camoufox-live' },
-    { cmdline: '/cache/camoufox-bin\0-foreground' },
+    { cmdline: '/cache/aicontrol-bin\0-profile\0/tmp/playwright_firefoxdev_profile-live\0-foreground' },
+    { cmdline: '/cache/aicontrol-bin\0--profile=/tmp/aicontrol-live' },
+    { cmdline: '/cache/aicontrol-bin\0-foreground' },
   ]);
 
   expect([...profiles]).toEqual([
     path.resolve('/tmp/playwright_firefoxdev_profile-live'),
-    path.resolve('/tmp/camoufox-live'),
+    path.resolve('/tmp/aicontrol-live'),
   ]);
 });
 
 
 test('cleanup snapshot never adopts another scoped server browser', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'camofox-proc-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aicontrol-proc-'));
   proc(root, 100, 1, 'node\0server.js');
   proc(root, 101, 100, '/usr/bin/Xvfb\0:10');
-  proc(root, 102, 100, '/cache/camoufox-bin\0-foreground');
+  proc(root, 102, 100, '/cache/aicontrol-bin\0-foreground');
   proc(root, 200, 1, 'node\0server.js');
   proc(root, 201, 200, '/usr/bin/Xvfb\0:20');
-  proc(root, 202, 200, '/cache/camoufox-bin\0-foreground');
+  proc(root, 202, 200, '/cache/aicontrol-bin\0-foreground');
 
   expect(snapshotOwnedBrowserProcesses(100, root).map(p => p.pid)).toEqual([101, 102]);
   expect(survivingOwnedBrowserProcesses(snapshotOwnedBrowserProcesses(100, root), root).map(p => p.pid))
@@ -55,10 +55,10 @@ test('cleanup snapshot never adopts another scoped server browser', () => {
 });
 
 test('only captured descendants survive reparenting; unrelated PID 1 browsers do not', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'camofox-proc-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aicontrol-proc-'));
   proc(root, 100, 1, 'node\0server.js');
-  proc(root, 101, 100, '/cache/camoufox-bin', '10');
-  proc(root, 202, 1, '/cache/camoufox-bin', '20');
+  proc(root, 101, 100, '/cache/aicontrol-bin', '10');
+  proc(root, 202, 1, '/cache/aicontrol-bin', '20');
   const snapshot = snapshotOwnedBrowserProcesses(100, root);
 
   fs.writeFileSync(path.join(root, '101', 'status'), 'Name:\ttest\nPPid:\t1\n');
@@ -69,9 +69,9 @@ test('only captured descendants survive reparenting; unrelated PID 1 browsers do
 });
 
 test('pid reuse is not mistaken for an owned survivor', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'camofox-proc-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aicontrol-proc-'));
   proc(root, 100, 1, 'node\0server.js');
-  proc(root, 101, 100, '/cache/camoufox-bin', '10');
+  proc(root, 101, 100, '/cache/aicontrol-bin', '10');
   const snapshot = snapshotOwnedBrowserProcesses(100, root);
   fs.writeFileSync(path.join(root, '101', 'stat'), '101 (test) S 100 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 99');
   expect(survivingOwnedBrowserProcesses(snapshot, root)).toEqual([]);
@@ -79,9 +79,9 @@ test('pid reuse is not mistaken for an owned survivor', () => {
 });
 
 test('process start time parsing tolerates spaces and parentheses in comm', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'camofox-proc-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aicontrol-proc-'));
   proc(root, 100, 1, 'node\0server.js');
-  proc(root, 101, 100, '/cache/camoufox-bin', '42', 'Camoufox Worker (GPU)');
+  proc(root, 101, 100, '/cache/aicontrol-bin', '42', 'Aicontrol Worker (GPU)');
   const snapshot = snapshotOwnedBrowserProcesses(100, root);
   expect(snapshot.map(p => [p.pid, p.startTime])).toEqual([[101, '42']]);
   fs.rmSync(root, { recursive: true, force: true });

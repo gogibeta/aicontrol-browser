@@ -48,7 +48,7 @@ async function startServer(port = 0, extraEnv = {}) {
 
   await waitForServer(usePort);
 
-  console.log(`camofox-browser server started on port ${usePort}`);
+  console.log(`aicontrol-browser server started on port ${usePort}`);
   return usePort;
 }
 

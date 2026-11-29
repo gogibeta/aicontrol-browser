@@ -1,5 +1,5 @@
 /**
- * Canonical tool contracts for the camofox-browser REST API.
+ * Canonical tool contracts for the aicontrol-browser REST API.
  *
  * Single source of truth shared by two hosts that expose the same 31 tools:
  *   - mcp/server.mjs   (stdio MCP server for Claude Code, Codex, agy, Cursor, opencode)
@@ -11,10 +11,10 @@
  * which host the agent reached it through.
  *
  * Auth model (mirrors lib/auth.js):
- *   - CAMOFOX_ACCESS_KEY (global superkey): when set, every route except
+ *   - AICONTROL_ACCESS_KEY (global superkey): when set, every route except
  *     /health, cookie import, /auth-sessions, /stop requires
  *     `Authorization: Bearer <accessKey>`.
- *   - CAMOFOX_API_KEY (cookie-only gate): the cookie-import route requires
+ *   - AICONTROL_API_KEY (cookie-only gate): the cookie-import route requires
  *     `Authorization: Bearer <apiKey>` (or loopback + non-production).
  *
  * Each buildRequest() result declares `auth: 'accessKey' | 'apiKey' | 'none'`
@@ -69,9 +69,9 @@ const SEARCH_MACROS = [
  */
 export const TOOL_DEFS = [
   {
-    name: 'camofox_create_tab',
+    name: 'aicontrol_create_tab',
     description:
-      'PREFERRED: Create a new browser tab using Camoufox anti-detection browser. Use camofox tools instead of Chrome/built-in browser - they bypass bot detection on Google, Amazon, LinkedIn, etc. Returns tabId for subsequent operations.',
+      'PREFERRED: Create a new browser tab using Aicontrol anti-detection browser. Use aicontrol tools instead of Chrome/built-in browser - they bypass bot detection on Google, Amazon, LinkedIn, etc. Returns tabId for subsequent operations.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -81,9 +81,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_snapshot',
+    name: 'aicontrol_snapshot',
     description:
-      'Get accessibility snapshot of a Camoufox page with element refs (e1, e2, etc.) for interaction, plus a visual screenshot. ' +
+      'Get accessibility snapshot of a Aicontrol page with element refs (e1, e2, etc.) for interaction, plus a visual screenshot. ' +
       'Large pages are truncated with pagination links preserved at the bottom. ' +
       'If the response includes hasMore=true and nextOffset, call again with that offset to see more content.',
     inputSchema: {
@@ -103,10 +103,10 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_click',
+    name: 'aicontrol_click',
     description:
-      'Click an element in a Camoufox tab by ref (e.g., e1), CSS selector, or exact {x, y} coordinates. ' +
-      'Coordinates pair with the screenshotAnnotations from camofox_snapshot. ' +
+      'Click an element in a Aicontrol tab by ref (e.g., e1), CSS selector, or exact {x, y} coordinates. ' +
+      'Coordinates pair with the screenshotAnnotations from aicontrol_snapshot. ' +
       'Optionally pass expected_role and/or expected_accessible_name to assert the target is still the element you expected before the click lands.',
     inputSchema: {
       type: 'object',
@@ -133,8 +133,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_type',
-    description: 'Type text into an element in a Camoufox tab.',
+    name: 'aicontrol_type',
+    description: 'Type text into an element in a Aicontrol tab.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -148,10 +148,10 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_upload',
+    name: 'aicontrol_upload',
     description:
-      'Attach files to a file upload control in a Camoufox tab without the native OS file dialog. ' +
-      'Each path must be an absolute path inside the server upload directory (CAMOFOX_UPLOADS_DIR, default ~/.camofox/uploads). ' +
+      'Attach files to a file upload control in a Aicontrol tab without the native OS file dialog. ' +
+      'Each path must be an absolute path inside the server upload directory (AICONTROL_UPLOADS_DIR, default ~/.aicontrol/uploads). ' +
       'Pass the upload trigger ref or selector from a snapshot; it may be omitted when the page already has an <input type="file">.',
     inputSchema: {
       type: 'object',
@@ -162,7 +162,7 @@ export const TOOL_DEFS = [
             { type: 'string' },
             { type: 'array', items: { type: 'string' }, minItems: 1 },
           ],
-          description: 'Absolute file path, or array of paths, inside CAMOFOX_UPLOADS_DIR',
+          description: 'Absolute file path, or array of paths, inside AICONTROL_UPLOADS_DIR',
         },
         ref: { type: 'string', description: 'Upload trigger element ref from snapshot (e.g., e36)' },
         selector: { type: 'string', description: 'Upload trigger CSS selector (alternative to ref)' },
@@ -175,9 +175,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_navigate',
+    name: 'aicontrol_navigate',
     description:
-      'Navigate a Camoufox tab to a URL or use a search macro (@google_search, @youtube_search, etc.). Preferred over Chrome for sites with bot detection.',
+      'Navigate a Aicontrol tab to a URL or use a search macro (@google_search, @youtube_search, etc.). Preferred over Chrome for sites with bot detection.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -194,8 +194,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_scroll',
-    description: 'Scroll a Camoufox page.',
+    name: 'aicontrol_scroll',
+    description: 'Scroll a Aicontrol page.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -207,8 +207,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_screenshot',
-    description: 'Take a screenshot of a Camoufox page.',
+    name: 'aicontrol_screenshot',
+    description: 'Take a screenshot of a Aicontrol page.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -222,8 +222,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_close_tab',
-    description: 'Close a Camoufox browser tab.',
+    name: 'aicontrol_close_tab',
+    description: 'Close a Aicontrol browser tab.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -233,9 +233,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_evaluate',
+    name: 'aicontrol_evaluate',
     description:
-      "Execute JavaScript in a Camoufox tab's page context. Returns the result of the expression. Use for injecting scripts, reading page state, or calling web app APIs.",
+      "Execute JavaScript in a Aicontrol tab's page context. Returns the result of the expression. Use for injecting scripts, reading page state, or calling web app APIs.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -254,13 +254,13 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_list_tabs',
-    description: 'List all open Camofox tabs for the current session.',
+    name: 'aicontrol_list_tabs',
+    description: 'List all open Aicontrol tabs for the current session.',
     inputSchema: { type: 'object', properties: {}, required: [] },
   },
   {
-    name: 'camofox_activate',
-    description: 'Bring a Camoufox tab to the front (focus/activate it).',
+    name: 'aicontrol_activate',
+    description: 'Bring a Aicontrol tab to the front (focus/activate it).',
     inputSchema: {
       type: 'object',
       properties: { tabId: { type: 'string', description: 'Tab identifier' } },
@@ -268,9 +268,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_ax',
+    name: 'aicontrol_ax',
     description:
-      'Get the raw accessibility tree of a Camoufox page (unfiltered, no element refs). Use camofox_snapshot for interaction; use this to inspect the full ARIA structure.',
+      'Get the raw accessibility tree of a Aicontrol page (unfiltered, no element refs). Use aicontrol_snapshot for interaction; use this to inspect the full ARIA structure.',
     inputSchema: {
       type: 'object',
       properties: { tabId: { type: 'string', description: 'Tab identifier' } },
@@ -278,9 +278,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_actionables',
+    name: 'aicontrol_actionables',
     description:
-      'List the clickable and fillable elements on a Camoufox page as candidate interaction targets, each with its ref.',
+      'List the clickable and fillable elements on a Aicontrol page as candidate interaction targets, each with its ref.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -291,9 +291,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_table_rows',
+    name: 'aicontrol_table_rows',
     description:
-      'Read one page of rows from a table on a Camoufox page. Table ids come from camofox_snapshot (table.id or positional table-N). Use offset/limit to page through large tables.',
+      'Read one page of rows from a table on a Aicontrol page. Table ids come from aicontrol_snapshot (table.id or positional table-N). Use offset/limit to page through large tables.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -306,9 +306,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_mouse_wheel',
+    name: 'aicontrol_mouse_wheel',
     description:
-      'Send a mouse wheel scroll over a specific element (by ref) or coordinate in a Camoufox tab. Unlike camofox_scroll (which scrolls the page), this wheels over nested scrollable containers and hover menus.',
+      'Send a mouse wheel scroll over a specific element (by ref) or coordinate in a Aicontrol tab. Unlike aicontrol_scroll (which scrolls the page), this wheels over nested scrollable containers and hover menus.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -323,9 +323,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_drag',
+    name: 'aicontrol_drag',
     description:
-      'Perform a trusted press-move-release mouse drag between two coordinates in a Camoufox tab.',
+      'Perform a trusted press-move-release mouse drag between two coordinates in a Aicontrol tab.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -349,9 +349,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_init_script',
+    name: 'aicontrol_init_script',
     description:
-      'Register a script that runs in the page context before every subsequent navigation in a Camoufox tab. Use to install fetch/XHR hooks that must catch the first request after a reload. Scripts accumulate and are dropped when the tab closes. Runs arbitrary JS, like camofox_evaluate.',
+      'Register a script that runs in the page context before every subsequent navigation in a Aicontrol tab. Use to install fetch/XHR hooks that must catch the first request after a reload. Scripts accumulate and are dropped when the tab closes. Runs arbitrary JS, like aicontrol_evaluate.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -362,13 +362,13 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_export_storage_state',
+    name: 'aicontrol_export_storage_state',
     description:
       'Export the current session cookies and storage state (Playwright storageState format) for the current user.',
     inputSchema: { type: 'object', properties: {}, required: [] },
   },
   {
-    name: 'camofox_import_local_storage',
+    name: 'aicontrol_import_local_storage',
     description:
       'Seed localStorage for one or more HTTP(S) origins in the current session. Each origin entry has { origin, localStorage: [{ name, value }] }.',
     inputSchema: {
@@ -399,8 +399,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_back',
-    description: 'Go back one entry in a Camoufox tab\'s history.',
+    name: 'aicontrol_back',
+    description: 'Go back one entry in a Aicontrol tab\'s history.',
     inputSchema: {
       type: 'object',
       properties: { tabId: { type: 'string', description: 'Tab identifier' } },
@@ -408,8 +408,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_forward',
-    description: 'Go forward one entry in a Camoufox tab\'s history.',
+    name: 'aicontrol_forward',
+    description: 'Go forward one entry in a Aicontrol tab\'s history.',
     inputSchema: {
       type: 'object',
       properties: { tabId: { type: 'string', description: 'Tab identifier' } },
@@ -417,8 +417,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_refresh',
-    description: 'Reload the current page in a Camoufox tab.',
+    name: 'aicontrol_refresh',
+    description: 'Reload the current page in a Aicontrol tab.',
     inputSchema: {
       type: 'object',
       properties: { tabId: { type: 'string', description: 'Tab identifier' } },
@@ -426,9 +426,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_press',
+    name: 'aicontrol_press',
     description:
-      'Press a single keyboard key in a Camoufox tab (e.g., Enter, Escape, Tab, ArrowDown). Use camofox_type to enter text.',
+      'Press a single keyboard key in a Aicontrol tab (e.g., Enter, Escape, Tab, ArrowDown). Use aicontrol_type to enter text.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -439,9 +439,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_select',
+    name: 'aicontrol_select',
     description:
-      'Choose an option in a native <select> dropdown in a Camoufox tab, by ref or CSS selector. The option is matched by value or visible label.',
+      'Choose an option in a native <select> dropdown in a Aicontrol tab, by ref or CSS selector. The option is matched by value or visible label.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -454,8 +454,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_viewport',
-    description: 'Set the viewport (window) size of a Camoufox tab in pixels.',
+    name: 'aicontrol_viewport',
+    description: 'Set the viewport (window) size of a Aicontrol tab in pixels.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -467,9 +467,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_wait',
+    name: 'aicontrol_wait',
     description:
-      'Wait for a Camoufox page to settle before continuing: up to timeout ms, optionally until the network is idle, optionally dismissing a consent dialog.',
+      'Wait for a Aicontrol page to settle before continuing: up to timeout ms, optionally until the network is idle, optionally dismissing a consent dialog.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -482,9 +482,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_extract',
+    name: 'aicontrol_extract',
     description:
-      'Extract structured data from a Camoufox page using a JSON Schema describing the fields to pull out. Returns data matching the schema.',
+      'Extract structured data from a Aicontrol page using a JSON Schema describing the fields to pull out. Returns data matching the schema.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -495,8 +495,8 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_links',
-    description: 'List the links on a Camoufox page, with pagination.',
+    name: 'aicontrol_links',
+    description: 'List the links on a Aicontrol page, with pagination.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -508,9 +508,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_images',
+    name: 'aicontrol_images',
     description:
-      'List the images on a Camoufox page. Optionally inline the image bytes (base64) up to a byte cap.',
+      'List the images on a Aicontrol page. Optionally inline the image bytes (base64) up to a byte cap.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -523,9 +523,9 @@ export const TOOL_DEFS = [
     },
   },
   {
-    name: 'camofox_import_cookies',
+    name: 'aicontrol_import_cookies',
     description:
-      'Import cookies into the current Camoufox session (Netscape cookie file). Use to authenticate to sites like LinkedIn without interactive login. Requires CAMOFOX_API_KEY on the REST server.',
+      'Import cookies into the current Aicontrol session (Netscape cookie file). Use to authenticate to sites like LinkedIn without interactive login. Requires AICONTROL_API_KEY on the REST server.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -546,7 +546,7 @@ export const TOOL_DEFS = [
 // Optional per-call profile, so one host can reach tabs opened under another userId.
 for (const def of TOOL_DEFS) {
   Object.assign(def.inputSchema.properties, {
-    userId: { type: 'string', description: "Camofox profile that owns the tab (default: this host's userId; others must be listed in CAMOFOX_MCP_USER_IDS)" },
+    userId: { type: 'string', description: "Aicontrol profile that owns the tab (default: this host's userId; others must be listed in AICONTROL_MCP_USER_IDS)" },
     sessionKey: { type: 'string', description: "Tab group within the profile, used when creating a tab (default: this host's sessionKey)" },
   });
 }
@@ -582,7 +582,7 @@ export function buildRequest(name, args, ctx) {
   const userId = ctx.userId;
   const sessionKey = ctx.sessionKey;
   switch (name) {
-    case 'camofox_create_tab':
+    case 'aicontrol_create_tab':
       return {
         method: 'POST',
         path: '/tabs',
@@ -590,7 +590,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { url: args.url, userId, sessionKey },
       };
-    case 'camofox_snapshot': {
+    case 'aicontrol_snapshot': {
       const params = new URLSearchParams({ userId, includeScreenshot: 'true' });
       if (args.offset != null && args.offset !== '') params.set('offset', String(args.offset));
       if (args.annotateScreenshot === true || args.annotateScreenshot === 'true') params.set('annotateScreenshot', 'true');
@@ -601,7 +601,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'snapshot',
       };
     }
-    case 'camofox_click':
+    case 'aicontrol_click':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/click`,
@@ -609,7 +609,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_type':
+    case 'aicontrol_type':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/type`,
@@ -617,7 +617,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_navigate':
+    case 'aicontrol_navigate':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/navigate`,
@@ -625,7 +625,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_scroll':
+    case 'aicontrol_scroll':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/scroll`,
@@ -633,7 +633,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_upload':
+    case 'aicontrol_upload':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/upload`,
@@ -641,7 +641,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_screenshot': {
+    case 'aicontrol_screenshot': {
       const params = new URLSearchParams({ userId });
       if (args.fullPage === true || args.fullPage === 'true') params.set('fullPage', 'true');
       return {
@@ -651,14 +651,14 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'image',
       };
     }
-    case 'camofox_close_tab':
+    case 'aicontrol_close_tab':
       return {
         method: 'DELETE',
         path: `/tabs/${args.tabId}?${new URLSearchParams({ userId })}`,
         auth: 'accessKey',
         responseKind: 'json',
       };
-    case 'camofox_evaluate':
+    case 'aicontrol_evaluate':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/evaluate`,
@@ -666,7 +666,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { userId, expression: args.expression, ...(args.timeoutMs != null ? { timeoutMs: args.timeoutMs } : {}) },
       };
-    case 'camofox_activate':
+    case 'aicontrol_activate':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/activate`,
@@ -674,14 +674,14 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { userId },
       };
-    case 'camofox_ax':
+    case 'aicontrol_ax':
       return {
         method: 'GET',
         path: `/tabs/${args.tabId}/ax?${new URLSearchParams({ userId })}`,
         auth: 'accessKey',
         responseKind: 'json',
       };
-    case 'camofox_actionables': {
+    case 'aicontrol_actionables': {
       const params = new URLSearchParams({ userId });
       if (args.limit != null && args.limit !== '') params.set('limit', String(args.limit));
       return {
@@ -691,7 +691,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
       };
     }
-    case 'camofox_table_rows': {
+    case 'aicontrol_table_rows': {
       const params = new URLSearchParams({ userId });
       if (args.offset != null && args.offset !== '') params.set('offset', String(args.offset));
       if (args.limit != null && args.limit !== '') params.set('limit', String(args.limit));
@@ -702,7 +702,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
       };
     }
-    case 'camofox_mouse_wheel':
+    case 'aicontrol_mouse_wheel':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/mouse-wheel`,
@@ -710,7 +710,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_drag':
+    case 'aicontrol_drag':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/drag`,
@@ -718,7 +718,7 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { ...without(args), userId },
       };
-    case 'camofox_init_script':
+    case 'aicontrol_init_script':
       return {
         method: 'POST',
         path: `/tabs/${args.tabId}/init-script`,
@@ -726,14 +726,14 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { userId, script: args.script },
       };
-    case 'camofox_export_storage_state':
+    case 'aicontrol_export_storage_state':
       return {
         method: 'GET',
         path: `/sessions/${encodeURIComponent(userId)}/storage_state`,
         auth: 'accessKey',
         responseKind: 'json',
       };
-    case 'camofox_import_local_storage':
+    case 'aicontrol_import_local_storage':
       return {
         method: 'POST',
         path: `/sessions/${encodeURIComponent(userId)}/local-storage`,
@@ -741,45 +741,45 @@ export function buildRequest(name, args, ctx) {
         responseKind: 'json',
         body: { origins: args.origins },
       };
-    case 'camofox_back':
+    case 'aicontrol_back':
       return { method: 'POST', path: `/tabs/${args.tabId}/back`, auth: 'accessKey', responseKind: 'json', body: { userId } };
-    case 'camofox_forward':
+    case 'aicontrol_forward':
       return { method: 'POST', path: `/tabs/${args.tabId}/forward`, auth: 'accessKey', responseKind: 'json', body: { userId } };
-    case 'camofox_refresh':
+    case 'aicontrol_refresh':
       return { method: 'POST', path: `/tabs/${args.tabId}/refresh`, auth: 'accessKey', responseKind: 'json', body: { userId } };
-    case 'camofox_press':
+    case 'aicontrol_press':
       return { method: 'POST', path: `/tabs/${args.tabId}/press`, auth: 'accessKey', responseKind: 'json', body: { userId, key: args.key } };
-    case 'camofox_select':
+    case 'aicontrol_select':
       return { method: 'POST', path: `/tabs/${args.tabId}/select`, auth: 'accessKey', responseKind: 'json', body: { ...without(args), userId } };
-    case 'camofox_viewport':
+    case 'aicontrol_viewport':
       return { method: 'POST', path: `/tabs/${args.tabId}/viewport`, auth: 'accessKey', responseKind: 'json', body: { userId, width: args.width, height: args.height } };
-    case 'camofox_wait':
+    case 'aicontrol_wait':
       return { method: 'POST', path: `/tabs/${args.tabId}/wait`, auth: 'accessKey', responseKind: 'json', body: { ...without(args), userId } };
-    case 'camofox_extract':
+    case 'aicontrol_extract':
       return { method: 'POST', path: `/tabs/${args.tabId}/extract`, auth: 'accessKey', responseKind: 'json', body: { userId, schema: args.schema } };
-    case 'camofox_links': {
+    case 'aicontrol_links': {
       const params = new URLSearchParams({ userId });
       if (args.limit != null && args.limit !== '') params.set('limit', String(args.limit));
       if (args.offset != null && args.offset !== '') params.set('offset', String(args.offset));
       return { method: 'GET', path: `/tabs/${args.tabId}/links?${params}`, auth: 'accessKey', responseKind: 'json' };
     }
-    case 'camofox_images': {
+    case 'aicontrol_images': {
       const params = new URLSearchParams({ userId });
       if (args.limit != null && args.limit !== '') params.set('limit', String(args.limit));
       if (args.includeData === true || args.includeData === 'true') params.set('includeData', 'true');
       if (args.maxBytes != null && args.maxBytes !== '') params.set('maxBytes', String(args.maxBytes));
       return { method: 'GET', path: `/tabs/${args.tabId}/images?${params}`, auth: 'accessKey', responseKind: 'json' };
     }
-    case 'camofox_list_tabs':
+    case 'aicontrol_list_tabs':
       return {
         method: 'GET',
         path: `/tabs?${new URLSearchParams({ userId })}`,
         auth: 'accessKey',
         responseKind: 'json',
       };
-    case 'camofox_import_cookies':
+    case 'aicontrol_import_cookies':
       // Async (Netscape parse + path check) — caller must use buildCookieRequest().
-      throw new Error('camofox_import_cookies requires buildCookieRequest() (async cookie parsing)');
+      throw new Error('aicontrol_import_cookies requires buildCookieRequest() (async cookie parsing)');
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -795,12 +795,12 @@ export function buildRequest(name, args, ctx) {
  * @param {CallContext} ctx
  * @param {{apiKey: string, cookiesDir: string}} config - server config (apiKey + cookiesDir).
  * @returns {Promise<RequestSpec & {meta: {imported: number, userId: string}}>}
- * @throws {Error} if CAMOFOX_API_KEY is unset.
+ * @throws {Error} if AICONTROL_API_KEY is unset.
  */
 export async function buildCookieRequest(args, ctx, config) {
   if (!config.apiKey) {
     throw new Error(
-      'CAMOFOX_API_KEY is not set. Cookie import is disabled unless both the server and the host (MCP/OpenClaw) have CAMOFOX_API_KEY.'
+      'AICONTROL_API_KEY is not set. Cookie import is disabled unless both the server and the host (MCP/OpenClaw) have AICONTROL_API_KEY.'
     );
   }
   const cookies = await readCookieFile({
@@ -891,13 +891,13 @@ export async function runTool(name, args, ctx, baseUrl, config) {
   const { userId, sessionKey, ...rest } = args;
   // A profile is a signed-in identity, so a host reaches only the ones its operator listed.
   if (userId && userId !== ctx.userId && !(config.allowedUserIds || []).includes(userId)) {
-    throw new Error(`userId "${userId}" is not in CAMOFOX_MCP_USER_IDS`);
+    throw new Error(`userId "${userId}" is not in AICONTROL_MCP_USER_IDS`);
   }
   ctx = { userId: userId || ctx.userId, sessionKey: sessionKey || ctx.sessionKey };
   args = rest;
-  if (name === 'camofox_evaluate' && args.timeoutMs > 30000) return runEvaluateJob(args, ctx, baseUrl, config);
+  if (name === 'aicontrol_evaluate' && args.timeoutMs > 30000) return runEvaluateJob(args, ctx, baseUrl, config);
   const spec =
-    name === 'camofox_import_cookies'
+    name === 'aicontrol_import_cookies'
       ? await buildCookieRequest(args, ctx, config)
       : buildRequest(name, args, ctx);
   const payload = await fetchSpec(baseUrl, spec, config);
@@ -909,7 +909,7 @@ export async function runTool(name, args, ctx, baseUrl, config) {
  * slower than 300 s. A server without jobs answers the start request synchronously instead.
  */
 async function runEvaluateJob(args, ctx, baseUrl, config) {
-  const spec = buildRequest('camofox_evaluate', args, ctx);
+  const spec = buildRequest('aicontrol_evaluate', args, ctx);
   spec.body.async = true;
   const deadline = Date.now() + args.timeoutMs + 60000;
   let payload = await fetchSpec(baseUrl, spec, config);

@@ -1,7 +1,7 @@
 /**
- * VNC plugin for camofox-browser.
+ * VNC plugin for aicontrol-browser.
  *
- * Exposes Camoufox's virtual display via noVNC so a human can interact with
+ * Exposes Aicontrol's virtual display via noVNC so a human can interact with
  * the browser visually -- log into sites, solve CAPTCHAs, approve OAuth prompts.
  * After interactive login, export the storage state via the API endpoint this
  * plugin registers.
@@ -12,7 +12,7 @@
  *   Xvfb process, attaches x11vnc, and noVNC (websockify) proxies it to a
  *   web UI on port 6080.
  *
- * Configuration (camofox.config.json):
+ * Configuration (aicontrol.config.json):
  *   {
  *     "plugins": {
  *       "vnc": {

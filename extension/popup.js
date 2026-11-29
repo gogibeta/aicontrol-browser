@@ -4,7 +4,7 @@ const DEFAULTS = {
   instaboxApiKey: '',
   instaboxMachineId: '',
   instaboxApiUrl: 'https://api.instabox.sh/v1',
-  solverPath: '/data/workspace/camofox_solve_rust',
+  solverPath: '/data/workspace/aicontrol_solve_rust',
   solverPython: '',
   autoSolve: true,
 };

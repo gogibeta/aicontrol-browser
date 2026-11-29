@@ -34,8 +34,8 @@ describe('no embedded secrets in distributed files', () => {
     expect(source).not.toMatch(/^import\s.*from\s+['"]node:fs['"]/m);
   });
 
-  test('camofox.config.json has no key material', () => {
-    const config = readFileSync(join(__dirname, '../../camofox.config.json'), 'utf-8');
+  test('aicontrol.config.json has no key material', () => {
+    const config = readFileSync(join(__dirname, '../../aicontrol.config.json'), 'utf-8');
     expect(config).not.toContain('keyA');
     expect(config).not.toContain('keyB');
     expect(config).not.toContain('PRIVATE KEY');
@@ -71,7 +71,7 @@ describe('no embedded secrets in distributed files', () => {
 
   test('wrangler.toml has correct worker name', () => {
     const toml = readFileSync(join(__dirname, '../../workers/crash-reporter/wrangler.toml'), 'utf-8');
-    expect(toml).toContain('name = "camofox-telemetry"');
+    expect(toml).toContain('name = "aicontrol-telemetry"');
   });
 
   test('deploy workflow triggers on worker changes from main', () => {

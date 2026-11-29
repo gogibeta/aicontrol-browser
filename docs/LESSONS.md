@@ -5,7 +5,7 @@ history; add a new line if a rule changes.
 
 ## Cloudflare Managed Challenge
 
-- Interstitial stays on "Just a moment..." for ever, zero iframes, zero sitekeys on the challenge page -> Set `browser.tabs.remote.useCrossOriginOpenerPolicy = false` (camoufox-js calls this `disable_coop`). It is the single essential pref: with it the challenge frame is created and clears in ~6 s, without it the frame never exists at all.
+- Interstitial stays on "Just a moment..." for ever, zero iframes, zero sitekeys on the challenge page -> Set `browser.tabs.remote.useCrossOriginOpenerPolicy = false` (aicontrol-js calls this `disable_coop`). It is the single essential pref: with it the challenge frame is created and clears in ~6 s, without it the frame never exists at all.
 - `document.querySelectorAll('iframe')` returns 0 on a page that visibly has a challenge widget -> The frame lives in a **shadow root**. Use `page.frames()` (which sees through it) or walk shadow roots explicitly; light-DOM queries cannot find it.
 - Page-coordinate click (`POST /tabs/:id/click`) returns `ok: true`, screenshots are identical, title never changes -> The widget is in a **cross-origin child frame** and a synthesized page click cannot cross that boundary. Click the frame *element* through Playwright (`frame.frameElement()` then `.click({position})`), which clears in 1-3 s.
 - A coordinate click on a challenge hangs for ~28 s and the solve then reports `410 browser_restarted` -> `native mouse move timed out after 28000ms` surfaces as a misleading restart. Treat a long click as a failed click, and prefer the in-process plugin over any coordinate click on an interstitial.
@@ -24,7 +24,7 @@ history; add a new line if a rule changes.
 
 ## Testing
 
-- A plugin test passes after a previous run -> Session state is restored from `~/.camofox/persistence` by `userId`. Use a **fresh `userId`** per run, or the old `cf_clearance` does the work.
+- A plugin test passes after a previous run -> Session state is restored from `~/.aicontrol/persistence` by `userId`. Use a **fresh `userId`** per run, or the old `cf_clearance` does the work.
 - A Turnstile widget page is probed for `cf_clearance` and reported as failed -> A widget sets no `cf_clearance`; it answers with a token. Check both signals: a cookie *or* a populated response field.
 - Plugin edits have no effect on the running server -> Plugin modules are loaded at startup. Restart the server after changing a plugin file.
 - Prose in a repo file shows mangled dashes and quotes after an edit -> A PowerShell `Get-Content`/`Set-Content` round-trip goes through cp1252 and re-encodes UTF-8, and may prepend a BOM. Edit UTF-8 files with the edit/write tools or Python, and check for the cp1252 lead bytes before committing.
@@ -38,12 +38,12 @@ history; add a new line if a rule changes.
   `sudo` scrubs the caller's environment, so `VAR=x sudo sh script` loses the
   VAR. Pass it as `sudo env VAR=x sh script`.
 - Config lost `vnc` / `interactive.mode` reset to `off` after a re-deploy ->
-  never `cat >` a config file. Merge it (`scripts/merge-camofox-config.mjs`).
+  never `cat >` a config file. Merge it (`scripts/merge-aicontrol-config.mjs`).
   `interactive.mode` decides whether a challenge click lands.
 - `xdotool` missing is silent -> the solver raises and sizes the
-  Camoufox window before clicking, because a background window swallows the OS
+  Aicontrol window before clicking, because a background window swallows the OS
   pointer event. `plugins/captchafix/apt.txt` declares it.
-- A tracked file's value is not the value in use -> `camofox.config.json` is
+- A tracked file's value is not the value in use -> `aicontrol.config.json` is
   tracked, so `git reset --hard` restores whatever is committed. The installer's
   merge is undone by the next pull unless the committed value is also right.
   Ship `interactive.mode: desktop`, and have doctor read the mode back from the
@@ -89,11 +89,11 @@ history; add a new line if a rule changes.
 - Launching `node server.js` through a shell tool ties the server's life to
   the tool timeout (it died at 1800 s) -> use `Start-Process -WindowStyle
   Hidden` with redirects so it outlives the session.
-- `camofox_actionables` silently omits content links (72 snapshot refs vs 12
+- `aicontrol_actionables` silently omits content links (72 snapshot refs vs 12
   actionables on a Wikipedia results page) -> it is a form/toolbar filter, not
   an index. Never conclude "no links" from it.
-- `camofox_mouse_wheel` and `camofox_scroll` return `{ok:true}` while
+- `aicontrol_mouse_wheel` and `aicontrol_scroll` return `{ok:true}` while
   `window.scrollY` stays 0 on short/virtualised pages -> verify the scroll
   actually moved, then fall back to `evaluate` + `window.scrollTo`.
-- Google search triggers `/sorry` reCAPTCHA even on a clean Camoufox ->
+- Google search triggers `/sorry` reCAPTCHA even on a clean Aicontrol ->
   do not use Google as a smoke test; use Wikipedia or example.com.

@@ -1,7 +1,7 @@
 /**
- * Camoufox Browser - OpenClaw Plugin
+ * Aicontrol Browser - OpenClaw Plugin
  *
- * Provides browser automation tools using the Camoufox anti-detection browser.
+ * Provides browser automation tools using the Aicontrol anti-detection browser.
  * Server auto-starts when plugin loads (configurable via autoStart: false).
  */
 
@@ -79,7 +79,7 @@ async function startServer(
     try {
       const res = await fetch(`${baseUrl}/health`);
       if (res.ok) {
-        log.info(`Camoufox server ready on port ${port}`);
+        log.info(`Aicontrol server ready on port ${port}`);
         return proc;
       }
     } catch {
@@ -105,7 +105,7 @@ async function fetchApi(
   options: RequestInit = {}
 ): Promise<unknown> {
   // Forward the global access key so plugin traffic is accepted by REST servers
-  // gated with CAMOFOX_ACCESS_KEY. /health is exempt server-side, so attaching
+  // gated with AICONTROL_ACCESS_KEY. /health is exempt server-side, so attaching
   // the header to health checks is harmless.
   const cfg = loadConfig();
   const headers: Record<string, string> = {
@@ -130,14 +130,14 @@ export default function register(api: OpenClawPluginApi) {
   const baseUrl = cfg.url || `http://localhost:${port}`;
   const autoStart = cfg.autoStart !== false; // default true
   const pluginDir = getPluginDir();
-  const fallbackUserId = `camofox-${randomUUID()}`;
+  const fallbackUserId = `aicontrol-${randomUUID()}`;
 
   // Auto-start server if configured (default: true)
   if (autoStart) {
     (async () => {
       const alreadyRunning = await checkServerRunning(baseUrl);
       if (alreadyRunning) {
-        api.logger?.info?.(`Camoufox server already running at ${baseUrl}`);
+        api.logger?.info?.(`Aicontrol server already running at ${baseUrl}`);
       } else {
         try {
           serverProcess = await startServer(pluginDir, port, api.logger, cfg);
@@ -176,40 +176,40 @@ export default function register(api: OpenClawPluginApi) {
 
 
   api.registerCommand({
-    name: "camofox",
-    description: "Camoufox browser server control (status, start, stop)",
+    name: "aicontrol",
+    description: "Aicontrol browser server control (status, start, stop)",
     handler: async ({ args }) => {
       const subcommand = args?.trim().split(/\s+/, 1)[0] || "status";
       switch (subcommand) {
         case "status":
           try {
             const health = await fetchApi(baseUrl, "/health");
-            return { text: `Camoufox server at ${baseUrl}: ${JSON.stringify(health)}` };
+            return { text: `Aicontrol server at ${baseUrl}: ${JSON.stringify(health)}` };
           } catch {
-            return { text: `Camoufox server at ${baseUrl}: not reachable` };
+            return { text: `Aicontrol server at ${baseUrl}: not reachable` };
           }
         case "start":
           if (serverProcess) {
-            return { text: "Camoufox server already running (managed)" };
+            return { text: "Aicontrol server already running (managed)" };
           }
           if (await checkServerRunning(baseUrl)) {
-            return { text: `Camoufox server already running at ${baseUrl}` };
+            return { text: `Aicontrol server already running at ${baseUrl}` };
           }
           try {
             serverProcess = await startServer(pluginDir, port, api.logger, cfg);
-            return { text: `Started Camoufox server at ${baseUrl}` };
+            return { text: `Started Aicontrol server at ${baseUrl}` };
           } catch (err) {
-            return { text: `Failed to start Camoufox server: ${(err as Error).message}` };
+            return { text: `Failed to start Aicontrol server: ${(err as Error).message}` };
           }
         case "stop":
           if (serverProcess) {
             serverProcess.kill();
             serverProcess = null;
-            return { text: "Stopped Camoufox browser server" };
+            return { text: "Stopped Aicontrol browser server" };
           }
-          return { text: "No managed Camoufox server process running" };
+          return { text: "No managed Aicontrol server process running" };
         default:
-          return { text: `Unknown Camoufox subcommand: ${subcommand}. Use: status, start, stop` };
+          return { text: `Unknown Aicontrol subcommand: ${subcommand}. Use: status, start, stop` };
       }
     },
   });
@@ -217,7 +217,7 @@ export default function register(api: OpenClawPluginApi) {
   // Gateway methods expose health/status to gateway clients. Gateway handlers
   // answer through respond() rather than returning a value.
   api.registerGatewayMethod(
-    "camofox.health",
+    "aicontrol.health",
     async ({ respond }) => {
       try {
         const health = (await fetchApi(baseUrl, "/health")) as Record<string, unknown>;
@@ -230,7 +230,7 @@ export default function register(api: OpenClawPluginApi) {
   );
 
   api.registerGatewayMethod(
-    "camofox.status",
+    "aicontrol.status",
     async ({ respond }) => {
       const running = await checkServerRunning(baseUrl);
       respond(true, {
@@ -244,15 +244,15 @@ export default function register(api: OpenClawPluginApi) {
     { scope: "operator.admin" }
   );
 
-  // Register CLI subcommands (openclaw camofox ...)
+  // Register CLI subcommands (openclaw aicontrol ...)
   if (api.registerCli) {
     api.registerCli(
       ({ program }) => {
-        const camofox = program
-          .command("camofox")
-          .description("Camoufox anti-detection browser automation");
+        const aicontrol = program
+          .command("aicontrol")
+          .description("Aicontrol anti-detection browser automation");
 
-        camofox
+        aicontrol
           .command("status")
           .description("Show server status")
           .action(async () => {
@@ -262,59 +262,59 @@ export default function register(api: OpenClawPluginApi) {
                 engine?: string;
                 activeTabs?: number;
               };
-              console.log(`Camoufox server: ${health.status}`);
+              console.log(`Aicontrol server: ${health.status}`);
               console.log(`  URL: ${baseUrl}`);
-              console.log(`  Engine: ${health.engine || "camoufox"}`);
+              console.log(`  Engine: ${health.engine || "aicontrol"}`);
               console.log(`  Active tabs: ${health.activeTabs ?? 0}`);
               console.log(`  Managed: ${serverProcess !== null}`);
             } catch {
-              console.log(`Camoufox server: not reachable`);
+              console.log(`Aicontrol server: not reachable`);
               console.log(`  URL: ${baseUrl}`);
               console.log(`  Managed: ${serverProcess !== null}`);
-              console.log(`  Hint: Run 'openclaw camofox start' to start the server`);
+              console.log(`  Hint: Run 'openclaw aicontrol start' to start the server`);
             }
           });
 
-        camofox
+        aicontrol
           .command("start")
-          .description("Start the camofox server")
+          .description("Start the aicontrol server")
           .action(async () => {
             if (serverProcess) {
-              console.log("Camoufox server already running (managed by plugin)");
+              console.log("Aicontrol server already running (managed by plugin)");
               return;
             }
             if (await checkServerRunning(baseUrl)) {
-              console.log(`Camoufox server already running at ${baseUrl}`);
+              console.log(`Aicontrol server already running at ${baseUrl}`);
               return;
             }
             try {
-              console.log(`Starting camofox server on port ${port}...`);
+              console.log(`Starting aicontrol server on port ${port}...`);
               serverProcess = await startServer(pluginDir, port, api.logger, cfg);
-              console.log(`Camoufox server started at ${baseUrl}`);
+              console.log(`Aicontrol server started at ${baseUrl}`);
             } catch (err) {
               console.error(`Failed to start server: ${(err as Error).message}`);
               process.exit(1);
             }
           });
 
-        camofox
+        aicontrol
           .command("stop")
-          .description("Stop the camofox server")
+          .description("Stop the aicontrol server")
           .action(async () => {
             if (serverProcess) {
               serverProcess.kill();
               serverProcess = null;
-              console.log("Stopped camofox server");
+              console.log("Stopped aicontrol server");
             } else {
               console.log("No managed server process running");
             }
           });
 
-        camofox
+        aicontrol
           .command("configure")
-          .description("Configure camofox plugin settings")
+          .description("Configure aicontrol plugin settings")
           .action(async () => {
-            console.log("Camoufox Browser Configuration");
+            console.log("Aicontrol Browser Configuration");
             console.log("================================");
             console.log("");
             console.log("Current settings:");
@@ -326,21 +326,21 @@ export default function register(api: OpenClawPluginApi) {
             console.log("");
             console.log("  plugins:");
             console.log("    entries:");
-            console.log("      camofox-browser:");
+            console.log("      aicontrol-browser:");
             console.log("        enabled: true");
             console.log("        config:");
             console.log("          port: 9377");
             console.log("          autoStart: true");
             console.log("");
-            console.log("To use camofox as the ONLY browser tool, disable the built-in:");
+            console.log("To use aicontrol as the ONLY browser tool, disable the built-in:");
             console.log("");
             console.log("  tools:");
             console.log('    deny: ["browser"]');
             console.log("");
-            console.log("This removes OpenClaw's built-in browser tool, leaving camofox tools.");
+            console.log("This removes OpenClaw's built-in browser tool, leaving aicontrol tools.");
           });
 
-        camofox
+        aicontrol
           .command("tabs")
           .description("List active browser tabs")
           .option("--user <userId>", "Filter by user ID")
@@ -366,7 +366,7 @@ export default function register(api: OpenClawPluginApi) {
             }
           });
       },
-      { commands: ["camofox"] }
+      { commands: ["aicontrol"] }
     );
   }
 }

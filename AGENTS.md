@@ -1,4 +1,4 @@
-# camofox-browser Agent Guide
+# aicontrol-browser Agent Guide
 
 Headless browser automation server for AI agents. Run locally or deploy to any cloud provider.
 
@@ -116,7 +116,7 @@ Refs like `e1`, `e2` are stable identifiers for page elements:
 
 ## Running Engines
 
-### Camoufox (Default)
+### Aicontrol (Default)
 ```bash
 npm start
 # Or: ./run.sh
@@ -137,13 +137,13 @@ npx jest plugins/youtube          # Single plugin's tests
 ## Docker
 
 ```bash
-docker build -t camofox-browser .
-docker run -p 9377:9377 camofox-browser
+docker build -t aicontrol-browser .
+docker run -p 9377:9377 aicontrol-browser
 ```
 
 ## Key Files
 
-- `server.js` - Camoufox engine (routes + browser logic only -- NO `process.env` or `child_process`)
+- `server.js` - Aicontrol engine (routes + browser logic only -- NO `process.env` or `child_process`)
 - `lib/openapi.js` - OpenAPI spec generation via swagger-jsdoc + docs route setup
 - `lib/config.js` - All `process.env` reads centralized here
 - `plugins/youtube/youtube.js` - YouTube transcript extraction via yt-dlp (`child_process` isolated here)
@@ -155,8 +155,8 @@ docker run -p 9377:9377 camofox-browser
 - `lib/macros.js` - Search macro URL expansion
 - `lib/plugins.js` - Plugin loader and event bus
 - `lib/auth.js` - Shared auth middleware (API key / loopback)
-- `camofox.config.json` - Plugin configuration (which plugins to load)
-- `plugins/` - Plugin directory (loaded per camofox.config.json)
+- `aicontrol.config.json` - Plugin configuration (which plugins to load)
+- `plugins/` - Plugin directory (loaded per aicontrol.config.json)
 - `plugins/youtube/` - Default plugin: YouTube transcript extraction
 - `scripts/install-plugin-deps.sh` - Installs plugin deps (apt.txt + post-install.sh)
 - `plugins/vnc/index.js` - VNC plugin routes (no `child_process` -- spawning isolated in `vnc-launcher.js`)
@@ -233,7 +233,7 @@ app.post('/tabs/:tabId/click', async (req, res) => {
 
 ## MCP / OpenClaw Tool Parity (REQUIRED for route changes)
 
-Camofox has two front doors: the HTTP API and the agent tool interface (an MCP server, wrapped by the OpenClaw plugin). **Every tool-like browser action must be reachable from both.** This is enforced by a build-time gate -- you cannot add a browser action to HTTP and quietly leave it out of the tool set.
+Aicontrol has two front doors: the HTTP API and the agent tool interface (an MCP server, wrapped by the OpenClaw plugin). **Every tool-like browser action must be reachable from both.** This is enforced by a build-time gate -- you cannot add a browser action to HTTP and quietly leave it out of the tool set.
 
 - **Single source of truth**: `mcp/lib/tool-contracts.mjs` defines every tool's name, input schema, and how it maps to an HTTP request (`buildRequest`). `lib/mcp-tool-contracts.mjs` just re-exports it, and `openclaw.plugin.json` lists the same tool names. Edit the contract once; MCP and OpenClaw both update.
 - **When you add or change an HTTP route that an agent would call** (anything tool-like -- navigation, reading the page, interacting, scripting/state), you MUST also:
@@ -247,16 +247,16 @@ Camofox has two front doors: the HTTP API and the agent tool interface (an MCP s
 
 ## Telemetry
 
-**No credentials are embedded in this package, and there is no default endpoint.** `lib/reporter.js` is a stateless HTTP client that POSTs anonymized crash/hang telemetry to `CAMOFOX_CRASH_REPORT_URL`. Upstream hardcoded the upstream author's Worker there; this fork removed it, so an unconfigured install sends nothing at all. The collector holds the GitHub App credentials as environment secrets -- see `workers/crash-reporter/index.ts`. The source is in-repo and auditable.
+**No credentials are embedded in this package, and there is no default endpoint.** `lib/reporter.js` is a stateless HTTP client that POSTs anonymized crash/hang telemetry to `AICONTROL_CRASH_REPORT_URL`. Upstream hardcoded the upstream author's Worker there; this fork removed it, so an unconfigured install sends nothing at all. The collector holds the GitHub App credentials as environment secrets -- see `workers/crash-reporter/index.ts`. The source is in-repo and auditable.
 
-- **Architecture**: `lib/reporter.js` (client, no secrets, no `fs`) -> POST `$CAMOFOX_CRASH_REPORT_URL` -> your collector -> GitHub Issues
+- **Architecture**: `lib/reporter.js` (client, no secrets, no `fs`) -> POST `$AICONTROL_CRASH_REPORT_URL` -> your collector -> GitHub Issues
 - **`lib/reporter.js`** has ZERO credentials, ZERO private keys, ZERO `fs` imports. It only does `fetch()` to the configured endpoint.
 - **`lib/resources.js`** handles `fs`-based resource snapshots (reading /proc on Linux) -- separated from reporter.js so no file-read + network-send pattern exists in any single file. No `child_process` import.
 - **Anonymization** is in `lib/reporter.js` L28-290 -- text scrubbing (`anonymize()`), URL anonymization (`createUrlAnonymizer()`), and tab health tracking (`createTabHealthTracker()`)
 - **Public domain list** (~120 entries) determines which domains are shown verbatim vs HMAC-hashed
 - **Tests**: `tests/unit/crashRelay.test.js` (telemetry client, including "sends nothing without a URL"), `tests/unit/crashRelayWorker.test.js` (worker contract), `tests/unit/noSecrets.test.js` (asserts no key material in shipped files)
 - Self-hosted endpoint: see README "Self-hosted telemetry endpoint" section
-- Enabled only with `CAMOFOX_CRASH_REPORT_ENABLED=true` **and** a `CAMOFOX_CRASH_REPORT_URL`
+- Enabled only with `AICONTROL_CRASH_REPORT_ENABLED=true` **and** a `AICONTROL_CRASH_REPORT_URL`
 
 ## Code Separation Conventions
 
@@ -271,7 +271,7 @@ When adding features that need env vars or subprocesses, put that code in a `lib
 
 ## Plugin System
 
-Plugins extend camofox-browser with new endpoints, background processes, and lifecycle hooks. The server auto-loads all plugins from `plugins/<name>/index.js` on startup.
+Plugins extend aicontrol-browser with new endpoints, background processes, and lifecycle hooks. The server auto-loads all plugins from `plugins/<name>/index.js` on startup.
 
 ### Creating a Plugin
 
@@ -445,14 +445,14 @@ chmod +x /usr/local/bin/yt-dlp
 
 Both are run by `scripts/install-plugin-deps.sh` during Docker build.
 
-### Configuration (`camofox.config.json`)
+### Configuration (`aicontrol.config.json`)
 
-`camofox.config.json` controls which plugins are loaded at runtime and during Docker build:
+`aicontrol.config.json` controls which plugins are loaded at runtime and during Docker build:
 
 ```json
 {
-  "id": "camofox-browser",
-  "name": "Camofox Browser",
+  "id": "aicontrol-browser",
+  "name": "Aicontrol Browser",
   "version": "1.5.2",
   "plugins": ["youtube"]
 }
@@ -460,7 +460,7 @@ Both are run by `scripts/install-plugin-deps.sh` during Docker build.
 
 - **`plugins`** -- array of plugin directory names to load. Only these are loaded at startup and have deps installed during build.
 - If the file is missing or has no `plugins` key, **all** plugins in `plugins/` are loaded (backward-compatible).
-- This is camofox's own config. `openclaw.plugin.json` is separate -- it tells the OpenClaw Gateway how to configure camofox as an external service.
+- This is aicontrol's own config. `openclaw.plugin.json` is separate -- it tells the OpenClaw Gateway how to configure aicontrol as an external service.
 
 ### Installing Plugins
 
@@ -468,7 +468,7 @@ Use the plugin manager to install third-party plugins from git or local paths:
 
 ```bash
 # Install from git
-node scripts/plugin.js install https://github.com/user/camofox-screenshot-plugin
+node scripts/plugin.js install https://github.com/user/aicontrol-screenshot-plugin
 node scripts/plugin.js install git:github.com/user/my-plugin
 
 # Install from local directory
@@ -481,7 +481,7 @@ node scripts/plugin.js list
 node scripts/plugin.js remove my-plugin
 ```
 
-The installer copies the plugin into `plugins/`, adds it to `camofox.config.json`, and runs `npm install` for any npm dependencies. System deps (`apt.txt`, `post-install.sh`) are flagged but must be installed manually or via Docker rebuild.
+The installer copies the plugin into `plugins/`, adds it to `aicontrol.config.json`, and runs `npm install` for any npm dependencies. System deps (`apt.txt`, `post-install.sh`) are flagged but must be installed manually or via Docker rebuild.
 
 Plugin sources can be:
 - **Git repos** where the root has `index.js` with `register()` (installed as one plugin)
@@ -493,15 +493,15 @@ Plugin sources can be:
 Three plugins ship by default:
 
 - **youtube** -- YouTube transcript extraction (enabled by default)
-- **persistence** -- Per-user session state persistence to `~/.camofox/profiles/` (enabled by default)
+- **persistence** -- Per-user session state persistence to `~/.aicontrol/profiles/` (enabled by default)
 - **vnc** -- Interactive browser login via noVNC (disabled by default, requires `ENABLE_VNC=1`)
 
-The `youtube` plugin ships as a default plugin -- it's listed in `camofox.config.json` and included in the base Docker image with its deps pre-installed. The base image runs `scripts/install-plugin-deps.sh` which reads the config and installs `apt.txt` packages + `post-install.sh` hooks for listed plugins.
+The `youtube` plugin ships as a default plugin -- it's listed in `aicontrol.config.json` and included in the base Docker image with its deps pre-installed. The base image runs `scripts/install-plugin-deps.sh` which reads the config and installs `apt.txt` packages + `post-install.sh` hooks for listed plugins.
 
 The `with-plugins` Dockerfile stage is for rebuilding after adding third-party plugins:
 
 ```bash
-docker build --target with-plugins -t camofox-browser .
+docker build --target with-plugins -t aicontrol-browser .
 ```
 
 The `with-plugins` stage re-runs `install-plugin-deps.sh` to pick up any new plugins added to `plugins/`.
@@ -519,7 +519,7 @@ Plugins create Prometheus metrics via `ctx.createMetric()`. Returns a no-op stub
 ```js
 // In register(app, ctx):
 const transcriptsTotal = await ctx.createMetric('counter', {
-  name: 'camofox_youtube_transcripts_total',
+  name: 'aicontrol_youtube_transcripts_total',
   help: 'YouTube transcripts extracted',
   labelNames: ['method'],
 });

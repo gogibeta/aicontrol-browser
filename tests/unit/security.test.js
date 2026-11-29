@@ -159,7 +159,7 @@ describe('Security', () => {
       const data = await res.json();
       expect(data.sessions).toBeUndefined();
       expect(data.ok).toBe(true);
-      expect(data.engine).toBe('camoufox');
+      expect(data.engine).toBe('aicontrol');
     });
 
     test('root does not expose session count', async () => {

@@ -64,7 +64,7 @@ describe('evaluate route error handling', () => {
   });
 });
 
-// Messages below are verbatim from camoufox (SpiderMonkey) via page.evaluate.
+// Messages below are verbatim from aicontrol (SpiderMonkey) via page.evaluate.
 describe('evaluate expression syntax errors', () => {
   const syntaxErrors = [
     ['top-level return',        'page.evaluate: return not in function'],

@@ -31,13 +31,13 @@ function createIdleShutdownScheduler({ getSessionsSize, hasBrowser, closeBrowser
 
 function evaluateHealth({ isRecovering, browserRunning, warming, machineId }) {
   if (isRecovering) {
-    return { status: 503, body: { ok: false, engine: 'camoufox', recovering: true } };
+    return { status: 503, body: { ok: false, engine: 'aicontrol', recovering: true } };
   }
   return {
     status: 200,
     body: {
       ok: true,
-      engine: 'camoufox',
+      engine: 'aicontrol',
       browserConnected: browserRunning,
       browserRunning,
       ...(warming ? { warming: true } : {}),
@@ -142,7 +142,7 @@ describe('health during idle browser shutdown', () => {
     expect(health.status).toBe(200);
     expect(health.body).toMatchObject({
       ok: true,
-      engine: 'camoufox',
+      engine: 'aicontrol',
       browserConnected: false,
       browserRunning: false,
       machineId: 'machine-1',
@@ -152,6 +152,6 @@ describe('health during idle browser shutdown', () => {
   test('recovering browser still fails health check', () => {
     const health = evaluateHealth({ isRecovering: true, browserRunning: false, warming: false });
     expect(health.status).toBe(503);
-    expect(health.body).toEqual({ ok: false, engine: 'camoufox', recovering: true });
+    expect(health.body).toEqual({ ok: false, engine: 'aicontrol', recovering: true });
   });
 });

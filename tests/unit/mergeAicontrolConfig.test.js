@@ -5,11 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'merge-camofox-config.mjs');
+const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'merge-aicontrol-config.mjs');
 
 function withConfig(initial) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'camofox-merge-'));
-  const file = path.join(dir, 'camofox.config.json');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aicontrol-merge-'));
+  const file = path.join(dir, 'aicontrol.config.json');
   if (initial !== undefined) {
     fs.writeFileSync(file, typeof initial === 'string' ? initial : JSON.stringify(initial));
   }
@@ -21,14 +21,14 @@ function withConfig(initial) {
   };
 }
 
-describe('merge-camofox-config', () => {
+describe('merge-aicontrol-config', () => {
   test('creates a usable config from nothing', () => {
     const c = withConfig(undefined);
     try {
       c.run('--enable', 'captchafix');
       const cfg = c.read();
       expect(cfg.plugins.captchafix).toEqual({ enabled: true });
-      expect(cfg.id).toBe('camofox-browser');
+      expect(cfg.id).toBe('aicontrol-browser');
       expect(cfg.interactive.mode).toBe('desktop');
     } finally {
       c.cleanup();

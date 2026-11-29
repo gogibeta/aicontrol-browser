@@ -1,6 +1,6 @@
-//! Rust replacement for solver/camofox_solve.py.
-//! Drives the camofox-browser HTTP API directly; std-only, compiles with:
-//!   rustc -O camofox_solve.rs -o camofox_solve
+//! Rust replacement for solver/aicontrol_solve.py.
+//! Drives the aicontrol-browser HTTP API directly; std-only, compiles with:
+//!   rustc -O aicontrol_solve.rs -o aicontrol_solve
 //! Input: base64-encoded JSON on argv[1] (or raw JSON).
 //! Output: one JSON line with token / durationMs / error.
 
@@ -285,13 +285,13 @@ impl Conn {
         };
 
         if status >= 400 {
-            return Err(format!("camofox HTTP {} on {}: {}", status, path, &body_text[..body_text.len().min(300)]));
+            return Err(format!("aicontrol HTTP {} on {}: {}", status, path, &body_text[..body_text.len().min(300)]));
         }
         Ok(body_text)
     }
 }
 
-// ---------- JS expressions (mirrors solver/camofox_solve.py) ----------
+// ---------- JS expressions (mirrors solver/aicontrol_solve.py) ----------
 
 // Click at most this many times per solve. A widget that has not accepted a
 // click by then is not going to; more clicks only add noise to the challenge.
@@ -306,7 +306,7 @@ const MAX_CHALLENGE_CLICKS: u32 = 5;
 // answer is not reachable from here, which turns a definite "no" into a 40s wait.
 const CLICK_GRACE_MS: u64 = 6_000;
 
-// Window size applied to the Camoufox window before solving. Kept at the value
+// Window size applied to the Aicontrol window before solving. Kept at the value
 // the solver has always used: page coordinates are derived from the rendered
 // layout, so changing this changes where clicks land.
 const WINDOW_SIZE: (&str, &str) = ("1530", "619");
@@ -564,7 +564,7 @@ const ANY_WIDGET_JS: &str = r#"(() => {
 // The widget iframe is NOT in the top document: Cloudflare puts it inside a
 // shadow root, so `document.querySelectorAll('iframe')` finds nothing and a
 // naive selector-based solver reports "no widget". This walks shadow roots
-// (open ones, plus Camoufox's `shadowRootUnl` bypass) to find the frame, then
+// (open ones, plus Aicontrol's `shadowRootUnl` bypass) to find the frame, then
 // returns page-relative coordinates.
 //
 // The click is dispatched at page coordinates rather than inside the frame,
@@ -638,7 +638,7 @@ struct Client {
 impl Client {
     fn new(url: &str) -> Result<Self, String> {
         let rest = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"))
-            .ok_or_else(|| "camofoxUrl must be http://".to_string())?;
+            .ok_or_else(|| "aicontrolUrl must be http://".to_string())?;
         let mut parts = rest.splitn(2, '/');
         let authority = parts.next().unwrap_or("127.0.0.1:9377");
         let (host, port) = match authority.rsplit_once(':') {
@@ -677,7 +677,7 @@ impl Client {
         );
         let res = self.call("POST", "/tabs", &body, 60_000)?;
         res.get("tabId").and_then(J::as_str).map(str::to_string)
-            .ok_or_else(|| "camofox /tabs returned no tabId".into())
+            .ok_or_else(|| "aicontrol /tabs returned no tabId".into())
     }
     fn evaluate(&self, tab: &str, expr: &str, timeout_ms: u64) -> Result<Option<J>, String> {
         let body = format!(
@@ -731,7 +731,7 @@ impl Client {
     }
 }
 
-/// Bring the Camoufox window to the foreground and size it.
+/// Bring the Aicontrol window to the foreground and size it.
 ///
 /// Why this exists: a Managed Challenge's click is delivered through a real OS
 /// pointer event, and a background/unmapped window can swallow it.
@@ -740,7 +740,7 @@ impl Client {
 /// window manager to confirm the activation, which took 15s on a headful Xvfb
 /// host — 75% of the whole solve. Nothing here is worth waiting for, so every
 /// call runs detached and its exit status is ignored. `WINDOW_SIZE` matches the
-/// viewport camofox is told to use, so page coordinates stay stable.
+/// viewport aicontrol is told to use, so page coordinates stay stable.
 fn fullscreen_desktop() {
     let run = |args: &[&str]| {
         let _ = Command::new("xdotool")
@@ -753,7 +753,7 @@ fn fullscreen_desktop() {
     };
     // `--sync` is deliberately absent: it is the call that blocked.
     if let Ok(out) = Command::new("xdotool")
-        .args(["search", "--class", "camoufox"])
+        .args(["search", "--class", "aicontrol"])
         .env("DISPLAY", ":1")
         .output()
     {
@@ -772,7 +772,7 @@ fn fullscreen_desktop() {
 fn solve(cfg: &J) -> Result<String, String> {
     let url = cfg.get("url").and_then(J::as_str).ok_or("missing url")?;
     let timeout = cfg.get("timeoutMs").and_then(J::as_num).unwrap_or(45_000.0) as u64;
-    let camofox_url = cfg.get("camofoxUrl").and_then(J::as_str)
+    let aicontrol_url = cfg.get("aicontrolUrl").and_then(J::as_str)
         .unwrap_or("http://127.0.0.1:9377");
     // "auto" (default) handles both: a Turnstile widget returns a token, a
     // Managed Challenge returns a cf_clearance cookie. "widget" / "challenge"
@@ -784,7 +784,7 @@ fn solve(cfg: &J) -> Result<String, String> {
     macro_rules! trace {
         ($($arg:tt)*) => { if debug { eprintln!("[solve] {}", format!($($arg)*)); } };
     }
-    let client = Client::new(camofox_url)?;
+    let client = Client::new(aicontrol_url)?;
 
     let t0 = Instant::now();
     let tab = client.open(url)?;
@@ -1002,7 +1002,7 @@ fn solve(cfg: &J) -> Result<String, String> {
         "none"
     };
     Ok(format!(
-        "{{\"token\":{},\"clearance\":{},\"result\":{},\"captcha\":{},\"challenge\":{},\"durationMs\":{},\"error\":{},\"method\":\"camofox-rust\",\"clicked\":{},\"url\":{}}}",
+        "{{\"token\":{},\"clearance\":{},\"result\":{},\"captcha\":{},\"challenge\":{},\"durationMs\":{},\"error\":{},\"method\":\"aicontrol-rust\",\"clicked\":{},\"url\":{}}}",
         if token.is_empty() { "null".into() } else { esc(&token) },
         if clearance.is_empty() { "null".into() } else { esc(&clearance) },
         esc(result),
@@ -1022,7 +1022,7 @@ fn main() {
     let cfg = match parse_json(&decoded) {
         Ok(v) => v,
         Err(e) => {
-            println!("{{\"token\":null,\"durationMs\":0,\"error\":{},\"method\":\"camofox-rust\"}}", esc(&format!("bad input: {}", e)));
+            println!("{{\"token\":null,\"durationMs\":0,\"error\":{},\"method\":\"aicontrol-rust\"}}", esc(&format!("bad input: {}", e)));
             return;
         }
     };
@@ -1036,7 +1036,7 @@ fn main() {
             println!("{}", line);
             if debug { eprintln!("[solve] printed at {}ms", t_start.elapsed().as_millis()); }
         }
-        Err(e) => println!("{{\"token\":null,\"durationMs\":0,\"error\":{},\"method\":\"camofox-rust\"}}", esc(&format!("{}: {}", std::any::type_name::<String>(), e))),
+        Err(e) => println!("{{\"token\":null,\"durationMs\":0,\"error\":{},\"method\":\"aicontrol-rust\"}}", esc(&format!("{}: {}", std::any::type_name::<String>(), e))),
     }
     if debug { eprintln!("[solve] exiting at {}ms", t_start.elapsed().as_millis()); }
 }

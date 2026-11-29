@@ -1,16 +1,16 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Build and manage camofox-browser on Windows (PowerShell alternative to Makefile).
+    Build and manage aicontrol-browser on Windows (PowerShell alternative to Makefile).
 
 .DESCRIPTION
     Provides the same targets as the Makefile for Windows users without make:
-      build   - Download Camoufox + yt-dlp, then build the Docker image.
+      build   - Download Aicontrol + yt-dlp, then build the Docker image.
       up      - Build (if needed) and run the container.
       down    - Stop and remove the container.
       reset   - Full rebuild from scratch.
       clean   - Remove downloaded binaries.
-      fetch   - Download Camoufox + yt-dlp binaries only.
+      fetch   - Download Aicontrol + yt-dlp binaries only.
 
 .PARAMETER Target
     The action to perform: build, up, down, reset, clean, fetch (default: build).
@@ -18,14 +18,14 @@
 .PARAMETER Arch
     Target architecture: x86_64 or aarch64 (default: x86_64).
 
-.PARAMETER CamoufoxVersion
-    Camoufox version (default: 152.0.4).
+.PARAMETER AicontrolVersion
+    Aicontrol version (default: 152.0.4).
 
-.PARAMETER CamoufoxRelease
-    Camoufox release channel (default: beta.30).
+.PARAMETER AicontrolRelease
+    Aicontrol release channel (default: beta.30).
 
 .PARAMETER ContainerName
-    Docker container name (default: camofox-browser).
+    Docker container name (default: aicontrol-browser).
 
 .PARAMETER HostPort
     Host port to map (default: 9377).
@@ -43,30 +43,30 @@ param(
     [ValidateSet('x86_64', 'aarch64')]
     [string]$Arch = 'x86_64',
 
-    [string]$CamoufoxVersion = '152.0.4',
-    [string]$CamoufoxRelease = 'beta.30',
-    [string]$ContainerName = 'camofox-browser',
+    [string]$AicontrolVersion = '152.0.4',
+    [string]$AicontrolRelease = 'beta.30',
+    [string]$ContainerName = 'aicontrol-browser',
     [int]$HostPort = 9377
 )
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSCommandPath
 $DistDir = Join-Path $ProjectRoot 'dist'
-$CamoufoxZip = Join-Path $DistDir "camoufox-$Arch.zip"
+$AicontrolZip = Join-Path $DistDir "aicontrol-$Arch.zip"
 $YtDlpBin = Join-Path $DistDir "yt-dlp-$Arch"
-$ImageTag = "camofox-browser:$CamoufoxVersion-$Arch"
+$ImageTag = "aicontrol-browser:$AicontrolVersion-$Arch"
 $ContainerPort = 9377
 
 # Map architecture to upstream release filenames
 if ($Arch -eq 'aarch64') {
-    $CamoufoxArch = 'arm64'
+    $AicontrolArch = 'arm64'
     $YtDlpSuffix = '_aarch64'
 } else {
-    $CamoufoxArch = 'x86_64'
+    $AicontrolArch = 'x86_64'
     $YtDlpSuffix = ''
 }
 
-$CamoufoxUrl = "https://github.com/daijro/camoufox/releases/download/v$CamoufoxVersion-$CamoufoxRelease/camoufox-$CamoufoxVersion-$CamoufoxRelease-lin.$CamoufoxArch.zip"
+$AicontrolUrl = "https://github.com/daijro/aicontrol/releases/download/v$AicontrolVersion-$AicontrolRelease/aicontrol-$AicontrolVersion-$AicontrolRelease-lin.$AicontrolArch.zip"
 $YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux$YtDlpSuffix"
 
 function Write-Step {
@@ -78,13 +78,13 @@ function Invoke-Fetch {
     Write-Step "Creating dist directory..."
     New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
 
-    if (-not (Test-Path $CamoufoxZip)) {
-        Write-Step "Downloading Camoufox browser ($CamoufoxArch)..."
-        Write-Host "  URL: $CamoufoxUrl"
-        curl.exe -L -o $CamoufoxZip $CamoufoxUrl
-        Write-Host "  Downloaded: $(Get-Item $CamoufoxZip | Select-Object -ExpandProperty Length) bytes"
+    if (-not (Test-Path $AicontrolZip)) {
+        Write-Step "Downloading Aicontrol browser ($AicontrolArch)..."
+        Write-Host "  URL: $AicontrolUrl"
+        curl.exe -L -o $AicontrolZip $AicontrolUrl
+        Write-Host "  Downloaded: $(Get-Item $AicontrolZip | Select-Object -ExpandProperty Length) bytes"
     } else {
-        Write-Host "  [SKIP] Camoufox already downloaded"
+        Write-Host "  [SKIP] Aicontrol already downloaded"
     }
 
     if (-not (Test-Path $YtDlpBin)) {
@@ -103,8 +103,8 @@ function Invoke-Build {
     Write-Step "Building Docker image: $ImageTag"
     docker build `
         --build-arg "ARCH=$Arch" `
-        --build-arg "CAMOUFOX_VERSION=$CamoufoxVersion" `
-        --build-arg "CAMOUFOX_RELEASE=$CamoufoxRelease" `
+        --build-arg "AICONTROL_VERSION=$AicontrolVersion" `
+        --build-arg "AICONTROL_RELEASE=$AicontrolRelease" `
         -t $ImageTag `
         -f (Join-Path $ProjectRoot 'Dockerfile') `
         $ProjectRoot

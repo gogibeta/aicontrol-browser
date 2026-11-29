@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Merge camofox.config.json instead of overwriting it.
+ * Merge aicontrol.config.json instead of overwriting it.
  *
  * Every installer used to `cat >` a fixed config over the top of the real one.
  * That is how the live VM lost `vnc` and how `interactive.mode` silently reset
@@ -17,18 +17,18 @@
  *   - scalar defaults are filled in only when absent, never overwritten
  *
  * Usage:
- *   node scripts/merge-camofox-config.mjs <config-path> [flags]
+ *   node scripts/merge-aicontrol-config.mjs <config-path> [flags]
  */
 import fs from 'node:fs';
 
 function fail(message) {
-  console.error(`merge-camofox-config: ${message}`);
+  console.error(`merge-aicontrol-config: ${message}`);
   process.exit(2);
 }
 
 const argv = process.argv.slice(2);
 const configPath = argv.shift();
-if (!configPath) fail('usage: merge-camofox-config.mjs <config-path> [--drop NAME] [--enable NAME]');
+if (!configPath) fail('usage: merge-aicontrol-config.mjs <config-path> [--drop NAME] [--enable NAME]');
 
 const drops = [];
 const enables = [];
@@ -64,16 +64,16 @@ if (raw && raw.trim()) {
   try {
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) config = parsed;
-    else console.error('merge-camofox-config: existing config is not an object; replacing it');
+    else console.error('merge-aicontrol-config: existing config is not an object; replacing it');
   } catch (error) {
     // Do not throw the file away silently: keep a copy so the operator can see
     // what was there, then start clean.
     const backup = `${configPath}.invalid-${Date.now()}`;
     try {
       fs.writeFileSync(backup, raw);
-      console.error(`merge-camofox-config: existing config was not valid JSON; saved to ${backup}`);
+      console.error(`merge-aicontrol-config: existing config was not valid JSON; saved to ${backup}`);
     } catch {
-      console.error('merge-camofox-config: existing config was not valid JSON');
+      console.error('merge-aicontrol-config: existing config was not valid JSON');
     }
     config = {};
   }
@@ -104,8 +104,8 @@ for (const name of enables) {
 // Only fill in what is missing. `interactive.mode` in particular must not be
 // reset: "desktop" versus "off" decides whether a challenge click lands.
 const defaults = {
-  id: 'camofox-browser',
-  name: 'Camofox Browser',
+  id: 'aicontrol-browser',
+  name: 'Aicontrol Browser',
   version: '1.6.0',
   newPageTimeoutMs: 20000,
 };

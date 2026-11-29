@@ -1,5 +1,5 @@
-import { Camoufox, launchOptions } from 'camoufox-js';
-import { VirtualDisplay } from 'camoufox-js/dist/virtdisplay.js';
+import { Aicontrol, launchOptions } from './lib/aicontrol-js/index.js';
+import { VirtualDisplay } from './lib/aicontrol-js/virtdisplay.js';
 import { firefox } from 'playwright-core';
 import express from 'express';
 import crypto from 'crypto';
@@ -59,7 +59,7 @@ import { acquirePageLease, hasActivePageLeases, isPageLeased, releasePageLease, 
 import { createReporter, createTabHealthTracker, collectResourceSnapshot, classifyProxyError, browserProcessTreeRssMb, browserProcessNameRssMb } from './lib/reporter.js';
 import { mountDocs } from './lib/openapi.js';
 import { initSentry, captureException as sentryCaptureException, setupExpressErrorHandler as setupSentryErrorHandler, flush as sentryFlush } from './lib/sentry.js';
-import { prepareExternalCamoufoxExecutable } from './lib/camoufox-executable.js';
+import { prepareExternalAicontrolExecutable } from './lib/aicontrol-executable.js';
 import { resolveHostOs } from './lib/fingerprint-os.js';
 import { installViewportTransportShim } from './lib/viewport-transport-shim.js';
 import { createVirtualDisplayRegistry } from './lib/plugin-capabilities.js';
@@ -191,9 +191,9 @@ const FLY_MACHINE_ID = fly.machineId;
 // Route tab requests to the owning machine via fly-replay header.
 app.use('/tabs/:tabId', fly.replayMiddleware(log));
 
-// Access-key middleware: gates every route when CAMOFOX_ACCESS_KEY is set.
+// Access-key middleware: gates every route when AICONTROL_ACCESS_KEY is set.
 // Exempts /health (Docker healthcheck) and routes that have their own
-// dedicated keys (cookie import -> CAMOFOX_API_KEY, /stop -> CAMOFOX_ADMIN_KEY)
+// dedicated keys (cookie import -> AICONTROL_API_KEY, /stop -> AICONTROL_ADMIN_KEY)
 // so each key gates a distinct surface. When unset, behavior is unchanged.
 app.use(accessKeyMiddleware(CONFIG));
 
@@ -432,7 +432,7 @@ app.post('/sessions/:userId/cookies', express.json({ limit: '512kb' }), async (r
       if (!allowUnauthedLocal) {
         return res.status(403).json({
           error:
-            'Cookie import is disabled without CAMOFOX_API_KEY except for loopback requests in non-production environments.',
+            'Cookie import is disabled without AICONTROL_API_KEY except for loopback requests in non-production environments.',
         });
       }
     }
@@ -644,7 +644,7 @@ let browser = null;
 // True only when the viewport transport shim (lib/viewport-transport-shim.js)
 // successfully wrapped the live Juggler transport at launch. viewport /
 // deviceScaleFactor features are only safe to advertise & accept while this is
-// true; otherwise Camoufox rejects the protocol calls with a raw error.
+// true; otherwise Aicontrol rejects the protocol calls with a raw error.
 let viewportShimInstalled = false;
 // True only when the browser was launched HEADED (virtual display / VNC, or a
 // real desktop window). Used to decide whether a window.open() popup that came
@@ -843,7 +843,7 @@ function cgroupMemory() {
 
 function memoryCapResponse(res, mem) {
   return res.status(503).json({
-    error: `Camofox is at its memory cap (${mem.usedMb} of ${mem.capMb} MB, ${mem.stalledPct}% stalled); close tabs or raise MemoryHigh`,
+    error: `Aicontrol is at its memory cap (${mem.usedMb} of ${mem.capMb} MB, ${mem.stalledPct}% stalled); close tabs or raise MemoryHigh`,
     code: 'memory_cap_reached', retryable: false, memory: mem,
   });
 }
@@ -901,7 +901,7 @@ async function safePageClose(page) {
   }
 }
 
-// Detect host OS for fingerprint generation (CAMOFOX_OS overrides it)
+// Detect host OS for fingerprint generation (AICONTROL_OS overrides it)
 function getHostOS() {
   return resolveHostOs(CONFIG.fingerprintOs, os.platform());
 }
@@ -951,25 +951,25 @@ function clearBrowserIdleTimer() {
   }
 }
 
-// Detects errors that retrying cannot recover from (e.g., Camoufox binary
-// missing because postinstall was skipped). The user must run
-// `npx camoufox-js fetch` and restart; looping on this wastes resources
-// and buries the actionable error under noise.
+// Detects errors that retrying cannot recover from (e.g., Aicontrol binary
+// missing because no external executable was provided). The user must set
+// AICONTROL_EXECUTABLE to a Aicontrol bundle and restart; looping on this
+// wastes resources and buries the actionable error under noise.
 //
-// Sentinel: matches the human-readable message thrown by camoufox-js's
-// FileNotFoundError in dist/pkgman.js (Version.fromPath). FileNotFoundError
-// is not exported from the public API, so substring matching is the only
-// available hook. If the upstream message changes, this regex needs an
-// update; the dependency range in package.json controls exposure.
+// Sentinel: matches the human-readable message thrown by the vendored
+// launch runtime's FileNotFoundError in lib/aicontrol-js/pkgman.js
+// (Version.fromPath). FileNotFoundError is not exported from the public
+// API, so substring matching is the only available hook. If the message
+// changes, this regex needs an update.
 function isFatalInstallError(err) {
   return /Version information not found/i.test(err?.message || '');
 }
 
-function camoufoxInstallRemediation() {
-  if (CONFIG.camoufoxExecutablePath) {
-    return 'verify CAMOUFOX_EXECUTABLE points to a Camoufox bundle with properties.json, version.json, and fontconfig/';
+function aicontrolInstallRemediation() {
+  if (CONFIG.aicontrolExecutablePath) {
+    return 'verify AICONTROL_EXECUTABLE points to a Aicontrol bundle with properties.json, version.json, and fontconfig/';
   }
-  return 'run `npx camoufox-js fetch` then restart the server';
+  return 'set AICONTROL_EXECUTABLE to a Aicontrol bundle (binary aicontrol-bin with properties.json, version.json, and fontconfig/ beside it) then restart the server';
 }
 
 function scheduleBrowserWarmRetry(delayMs = 5000) {
@@ -982,9 +982,9 @@ function scheduleBrowserWarmRetry(delayMs = 5000) {
       log('info', 'background browser warm retry succeeded', { ms: Date.now() - start });
     } catch (err) {
       if (isFatalInstallError(err)) {
-        log('error', 'browser unavailable: Camoufox binaries are not installed; aborting retry loop', {
+        log('error', 'browser unavailable: Aicontrol binaries are not installed; aborting retry loop', {
           error: err.message,
-          remediation: camoufoxInstallRemediation(),
+          remediation: aicontrolInstallRemediation(),
         });
         return;
       }
@@ -1124,20 +1124,20 @@ class DefaultVirtualDisplay extends VirtualDisplay {
 
 let virtualDisplay = null;
 let browserLaunchProxy = null;
-let externalCamoufoxLaunch = null;
+let externalAicontrolLaunch = null;
 
-function getExternalCamoufoxLaunch() {
-  if (!CONFIG.camoufoxExecutablePath) return null;
-  if (!externalCamoufoxLaunch) {
-    externalCamoufoxLaunch = prepareExternalCamoufoxExecutable(CONFIG.camoufoxExecutablePath, {
-      cacheDir: CONFIG.camoufoxCacheDir,
+function getExternalAicontrolLaunch() {
+  if (!CONFIG.aicontrolExecutablePath) return null;
+  if (!externalAicontrolLaunch) {
+    externalAicontrolLaunch = prepareExternalAicontrolExecutable(CONFIG.aicontrolExecutablePath, {
+      cacheDir: CONFIG.aicontrolCacheDir,
     });
-    log('info', 'using external camoufox executable', {
-      executablePath: externalCamoufoxLaunch.executablePath,
-      resourceDir: externalCamoufoxLaunch.resourceDir,
+    log('info', 'using external aicontrol executable', {
+      executablePath: externalAicontrolLaunch.executablePath,
+      resourceDir: externalAicontrolLaunch.resourceDir,
     });
   }
-  return externalCamoufoxLaunch;
+  return externalAicontrolLaunch;
 }
 
 function attachBrowserCleanup(candidateBrowser, localVirtualDisplay) {
@@ -1313,7 +1313,7 @@ function _countActiveHandles() {
 
 const GEOIP_SETUP_TIMEOUT_MS = 10000;
 
-function isCamoufoxGeoipError(err) {
+function isAicontrolGeoipError(err) {
   return /Invalid locale:|GeoLite|MaxMind|geolocation|public proxy IP address|GeoIP setup timed out/i.test(err?.message || String(err || ''));
 }
 
@@ -1323,10 +1323,10 @@ async function buildLaunchOptionsWithGeoipFallback(baseOptions, attemptMeta) {
   try {
     return await withTimeout(launchOptions(baseOptions), GEOIP_SETUP_TIMEOUT_MS, 'GeoIP setup');
   } catch (err) {
-    if (!baseOptions.geoip || !isCamoufoxGeoipError(err)) {
+    if (!baseOptions.geoip || !isAicontrolGeoipError(err)) {
       throw err;
     }
-    log('warn', 'camoufox geoip setup failed; retrying launch options without geoip', {
+    log('warn', 'aicontrol geoip setup failed; retrying launch options without geoip', {
       ...attemptMeta,
       error: err.message,
     });
@@ -1338,7 +1338,7 @@ async function launchBrowserInstance() {
   const hostOS = getHostOS();
   const maxAttempts = proxyPool?.launchRetries ?? 1;
   let lastError = null;
-  const externalCamoufox = getExternalCamoufoxLaunch();
+  const externalAicontrol = getExternalAicontrolLaunch();
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const launchProxy = proxyPool
@@ -1361,7 +1361,7 @@ async function launchBrowserInstance() {
     }
 
     const useVirtualDisplay = !!vdDisplay;
-    log('info', 'launching camoufox', {
+    log('info', 'launching aicontrol', {
       hostOS,
       attempt,
       maxAttempts,
@@ -1381,7 +1381,7 @@ async function launchBrowserInstance() {
         });
       }
       const options = await buildLaunchOptionsWithGeoipFallback({
-        executable_path: externalCamoufox?.executablePath,
+        executable_path: externalAicontrol?.executablePath,
         headless: useVirtualDisplay ? false : !useDesktopWindow,
         os: hostOS,
         humanize: true,
@@ -1419,7 +1419,7 @@ async function launchBrowserInstance() {
       _lastBrowserPid = candidateBrowser.process?.()?.pid ?? null;
       browser = candidateBrowser; // publish AFTER PID is captured
       // Wrap the live Juggler transport exactly once so Playwright 1.62's extra
-      // isMobile/screenSize fields are stripped before Camoufox 152 sees them.
+      // isMobile/screenSize fields are stripped before Aicontrol 152 sees them.
       // Only when this succeeds do we advertise/accept viewport features.
       viewportShimInstalled = installViewportTransportShim(browser, log);
       // Record whether this launch is headed. headless was set above to
@@ -1433,7 +1433,7 @@ async function launchBrowserInstance() {
       attachBrowserCleanup(browser, localVirtualDisplay);
       pluginEvents.emit('browser:launched', { browser, display: vdDisplay });
 
-      log('info', 'camoufox launched', {
+      log('info', 'aicontrol launched', {
         attempt,
         maxAttempts,
         virtualDisplay: useVirtualDisplay,
@@ -1445,7 +1445,7 @@ async function launchBrowserInstance() {
       return browser;
     } catch (err) {
       lastError = err;
-      log('warn', 'camoufox launch attempt failed', {
+      log('warn', 'aicontrol launch attempt failed', {
         attempt,
         maxAttempts,
         error: err.message,
@@ -2215,7 +2215,7 @@ function pressureLockState(tabId) {
   };
 }
 
-async function camofoxPressureCleanup(options = {}) {
+async function aicontrolPressureCleanup(options = {}) {
   const now = Date.now();
   const minIdleMs = Math.max(0, Number(options.minIdleMs ?? 10 * 60 * 1000));
   const maxTabsToClose = Math.max(0, Number(options.maxTabsToClose ?? 4));
@@ -2354,14 +2354,14 @@ async function camofoxPressureCleanup(options = {}) {
 async function isGoogleUnavailable(page) {
   if (!page || page.isClosed()) return false;
   const bodyText = await page.evaluate(() => document.body?.innerText?.slice(0, 600) || '').catch(() => '');
-  return /Unable to connect|502 Bad Gateway or Proxy Error|Camoufox can't establish a connection/.test(bodyText);
+  return /Unable to connect|502 Bad Gateway or Proxy Error|Aicontrol can't establish a connection/.test(bodyText);
 }
 
 async function isFallbackSearchBlocked(page, engine) {
   if (!page || page.isClosed()) return true;
   const url = page.url();
   const bodyText = await page.evaluate(() => document.body?.innerText?.slice(0, 1000) || '').catch(() => '');
-  if (/Unable to connect|502 Bad Gateway or Proxy Error|Camoufox can't establish a connection/i.test(bodyText)) return true;
+  if (/Unable to connect|502 Bad Gateway or Proxy Error|Aicontrol can't establish a connection/i.test(bodyText)) return true;
   if (engine === 'duckduckgo') {
     return !/duckduckgo\.com/i.test(url) || /captcha|verify you are human|unusual traffic/i.test(bodyText);
   }
@@ -3179,7 +3179,7 @@ async function inputsForRefs(page, refs, { limit = 100 } = {}) {
         // control remains the same element, so neither is an identity source.
         // A replacement node gets a new WeakMap entry; navigation creates a
         // new Document and therefore a new registry.
-        const registryKey = Symbol.for('camofox-browser.input-identity-v1');
+        const registryKey = Symbol.for('aicontrol-browser.input-identity-v1');
         let registry = document[registryKey];
         if (!registry || !(registry.elements instanceof WeakMap) || !(registry.inputListeners instanceof WeakSet)) {
           const nonce = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join('-');
@@ -3321,7 +3321,7 @@ async function refreshTabRefs(tabState, options = {}) {
  */
 app.get('/health', (req, res) => {
   if (healthState.isRecovering) {
-    return res.status(503).json({ ok: false, engine: 'camoufox', recovering: true });
+    return res.status(503).json({ ok: false, engine: 'aicontrol', recovering: true });
   }
   const running = browser !== null && (browser.isConnected?.() ?? false);
   const mem = process.memoryUsage();
@@ -3335,7 +3335,7 @@ app.get('/health', (req, res) => {
     scheduleBrowserWarmRetry();
     return res.status(503).json({
       ok: false,
-      engine: 'camoufox',
+      engine: 'aicontrol',
       browserRunning: false,
       reason: _lastBrowserStopReason,
       activeTabs: 0,
@@ -3347,7 +3347,7 @@ app.get('/health', (req, res) => {
 
   res.json({ 
     ok: true, 
-    engine: 'camoufox',
+    engine: 'aicontrol',
     browserConnected: running,
     browserRunning: running,
     activeTabs: getTotalTabCount(),
@@ -3463,7 +3463,7 @@ app.get('/metrics', async (_req, res) => {
  */
 app.post('/pressure/cleanup', async (req, res) => {
   try {
-    const result = await camofoxPressureCleanup(req.body || {});
+    const result = await aicontrolPressureCleanup(req.body || {});
     log('info', 'pressure cleanup', {
       dryRun: result.dryRun,
       beforeTabs: result.before.tabs,
@@ -3594,7 +3594,7 @@ app.post('/tabs', async (req, res) => {
         log('info', 'session overflow redirect', {
           userId: key, sessions: sessions.size, cap: PER_MACHINE_SESSION_CAP,
         });
-        res.set('fly-replay', `app=${CONFIG.flyAppName || 'camofox-browser'}`);
+        res.set('fly-replay', `app=${CONFIG.flyAppName || 'aicontrol-browser'}`);
         return res.status(307).send();
       }
     }
@@ -3789,7 +3789,7 @@ app.post('/tabs', async (req, res) => {
     // Memory pressure / max sessions → bounce through LB to another machine.
     // A responsive new-page timeout must stay on this machine with its live session.
     if (FLY_MACHINE_ID && err.statusCode === 503 && err.code !== 'new_page_timeout') {
-      res.set('fly-replay', `app=${CONFIG.flyAppName || 'camofox-browser'}`);
+      res.set('fly-replay', `app=${CONFIG.flyAppName || 'aicontrol-browser'}`);
       return res.status(503).json({ error: safeError(err), code: err.code || 'admission_rejected' });
     }
     handleRouteError(err, req, res);
@@ -5170,7 +5170,7 @@ app.post('/tabs/:tabId/drag', async (req, res) => {
     const { tabState } = found;
     tabState.toolCalls++; tabState.consecutiveTimeouts = 0; tabState.consecutiveFailures = 0;
 
-    // Camoufox may humanize each low-level mouse call. Keep the gesture budget
+    // Aicontrol may humanize each low-level mouse call. Keep the gesture budget
     // below the lock acquisition timeout so a queued request cannot time out
     // first and tear down the tab while this drag is still running.
     const dragTimeoutMs = trustedDragTimeoutMs(
@@ -5221,8 +5221,8 @@ const UPLOAD_SETTLE_MS = 1500; // let the page process the upload / render a pre
  *     summary: Attach a file to an upload control
  *     description: >
  *       Attaches files from the configured upload directory without going through
- *       the native OS file dialog. Set CAMOFOX_UPLOADS_DIR to a directory that
- *       contains the files (default: ~/.camofox/uploads). Two strategies are
+ *       the native OS file dialog. Set AICONTROL_UPLOADS_DIR to a directory that
+ *       contains the files (default: ~/.aicontrol/uploads). Two strategies are
  *       tried in order: (1) if an
  *       <input type="file"> is already present, call Playwright setInputFiles
  *       on it directly (works for hidden inputs); (2) otherwise arm a
@@ -5246,7 +5246,7 @@ const UPLOAD_SETTLE_MS = 1500; // let the page process the upload / render a pre
  *               userId:
  *                 type: string
  *               path:
- *                 description: "Absolute path, or array of paths, that resolves within CAMOFOX_UPLOADS_DIR."
+ *                 description: "Absolute path, or array of paths, that resolves within AICONTROL_UPLOADS_DIR."
  *                 oneOf:
  *                   - type: string
  *                   - type: array
@@ -7657,7 +7657,7 @@ setInterval(() => {
 }, 60_000);
 
 // Memory pressure eviction (Fly.io only) — evict oldest session when RAM is high.
-// Prevents Camoufox OOM by proactively freeing BrowserContexts.
+// Prevents Aicontrol OOM by proactively freeing BrowserContexts.
 if (FLY_MACHINE_ID) {
   const MEMORY_HIGH_WATERMARK = 0.80;
   setInterval(() => {
@@ -7779,7 +7779,7 @@ setInterval(() => {
 }, 60_000);
 
 // Memory pressure restart -- when either Node native (non-heap) memory or the
-// Camoufox process tree grows past its threshold, restart the browser to
+// Aicontrol process tree grows past its threshold, restart the browser to
 // release the leaked memory.
 //
 // Idle phase (no sessions): kill the browser directly; the next request
@@ -7802,7 +7802,7 @@ setInterval(() => {
 //    we are trying to recover from, and the 30s timer would otherwise re-enter
 //    and run a second concurrent teardown of the same sessions.
 //  - MEM_PRESSURE_RESTART_COOLDOWN_MS: skip the whole check for a while after a
-//    restart. A just-killed Camoufox tree lingers for tens of seconds, and the
+//    restart. A just-killed Aicontrol tree lingers for tens of seconds, and the
 //    name-based RSS fallback sums old + new firefox processes by name, so a
 //    fresh browser can look instantly over-threshold and get re-killed.
 const MEM_PRESSURE_RESTART_COOLDOWN_MS = 120_000;
@@ -7872,7 +7872,7 @@ setInterval(async () => {
 
 // =============================================================================
 // OpenClaw-compatible endpoint aliases
-// These allow camoufox to be used as a profile backend for OpenClaw's browser tool
+// These allow aicontrol to be used as a profile backend for OpenClaw's browser tool
 // =============================================================================
 
 // GET / - Status (passive -- does not launch browser)
@@ -7910,7 +7910,7 @@ app.get('/', (req, res) => {
     ok: true,
     enabled: true,
     running,
-    engine: 'camoufox',
+    engine: 'aicontrol',
     browserConnected: running,
     browserRunning: running,
   });
@@ -8135,7 +8135,7 @@ app.post('/tabs/open', async (req, res) => {
 app.post('/start', async (req, res) => {
   try {
     await ensureBrowser();
-    res.json({ ok: true, profile: 'camoufox' });
+    res.json({ ok: true, profile: 'aicontrol' });
   } catch (err) {
     failuresTotal.labels('browser_launch', 'start').inc();
     res.status(500).json({ ok: false, error: safeError(err) });
@@ -8181,7 +8181,7 @@ app.post('/stop', async (req, res) => {
     }
     await closeAllSessions('admin_stop', { clearDownloads: true, clearLocks: true });
     await closeBrowserFully('admin_stop');
-    res.json({ ok: true, stopped: true, profile: 'camoufox' });
+    res.json({ ok: true, stopped: true, profile: 'aicontrol' });
   } catch (err) {
     res.status(500).json({ ok: false, error: safeError(err) });
   }
@@ -8834,7 +8834,7 @@ const server = app.listen(PORT, CONFIG.bindHost || undefined, async () => {
   }
   const tmpCleanup = cleanupOrphanedTempFiles({ tmpDir: os.tmpdir() });
   if (tmpCleanup.removed > 0) {
-    log('info', 'cleaned up orphaned camoufox temp files', tmpCleanup);
+    log('info', 'cleaned up orphaned aicontrol temp files', tmpCleanup);
   }
   const traceSweep = sweepOldTraces({
     baseDir: CONFIG.tracesDir,
@@ -8852,9 +8852,9 @@ const server = app.listen(PORT, CONFIG.bindHost || undefined, async () => {
     scheduleBrowserIdleShutdown();
   } catch (err) {
     if (isFatalInstallError(err)) {
-      log('error', 'browser pre-warm aborted: Camoufox binaries are not installed', {
+      log('error', 'browser pre-warm aborted: Aicontrol binaries are not installed', {
         error: err.message,
-        remediation: camoufoxInstallRemediation(),
+        remediation: aicontrolInstallRemediation(),
       });
     } else {
       log('error', 'browser pre-warm failed (will retry in background)', { error: err.message });
