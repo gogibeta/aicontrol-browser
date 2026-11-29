@@ -199,6 +199,7 @@
   },
   "scripts": {
     "build": "tsc -p . || true; mkdir -p dist && cp plugin.js dist/plugin.js",
+    "build:solver": "rustc -C opt-level=3 -C lto=thin -C strip=symbols solver/aicontrol_solve.rs -o solver/aicontrol_solve",
     "prepublishOnly": "npm run build",
     "start": "node server.js",
     "mcp": "node mcp/server.mjs",
