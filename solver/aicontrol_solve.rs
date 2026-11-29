@@ -4,6 +4,8 @@
 //! Input: base64-encoded JSON on argv[1] (or raw JSON).
 //! Output: one JSON line with token / durationMs / error.
 
+#![forbid(unsafe_code)]
+
 use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
@@ -205,26 +207,47 @@ fn b64decode(input: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+fn truncate_utf8(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut idx = max_bytes;
+    while idx > 0 && !s.is_char_boundary(idx) {
+        idx -= 1;
+    }
+    &s[..idx]
+}
+
 // ---------- tiny HTTP client (persistent connection) ----------
 
 struct Conn {
     writer: TcpStream,
     reader: BufReader<TcpStream>,
+    host_header: String,
 }
 
 impl Conn {
-    fn connect(addr: SocketAddr, timeout_ms: u64) -> Result<Self, String> {
+    fn connect(addr: SocketAddr, host_header: String, timeout_ms: u64) -> Result<Self, String> {
         let stream = TcpStream::connect_timeout(&addr, Duration::from_millis(timeout_ms))
             .map_err(|e| e.to_string())?;
         stream.set_read_timeout(Some(Duration::from_millis(timeout_ms))).ok();
         stream.set_write_timeout(Some(Duration::from_millis(timeout_ms))).ok();
         stream.set_nodelay(true).ok();
         let reader = BufReader::new(stream.try_clone().map_err(|e| e.to_string())?);
-        Ok(Self { writer: stream, reader })
+        Ok(Self { writer: stream, reader, host_header })
+    }
+
+    fn set_timeout(&mut self, timeout_ms: u64) {
+        let dur = Some(Duration::from_millis(timeout_ms));
+        self.writer.set_read_timeout(dur).ok();
+        self.writer.set_write_timeout(dur).ok();
     }
 
     fn request(&mut self, method: &str, path: &str, body: Option<&str>) -> Result<String, String> {
-        let mut req = format!("{} {} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: keep-alive\r\n", method, path);
+        let mut req = format!(
+            "{} {} HTTP/1.1\r\nHost: {}\r\nConnection: keep-alive\r\n",
+            method, path, self.host_header
+        );
         if let Some(b) = body {
             req.push_str(&format!("Content-Type: application/json\r\nContent-Length: {}\r\n", b.len()));
         }
@@ -258,26 +281,32 @@ impl Conn {
         }
 
         let body_text = if chunked {
-            let mut out = String::new();
+            // Accumulate raw bytes across chunks before UTF-8 decoding so
+            // multi-byte characters split across chunk boundaries are preserved.
+            let mut raw_bytes: Vec<u8> = Vec::new();
             loop {
                 let mut sz = String::new();
                 if self.reader.read_line(&mut sz).map_err(|e| e.to_string())? == 0 { break; }
-                let hex = sz.trim().split(';').next().unwrap_or("0").to_string();
-                let size = usize::from_str_radix(&hex, 16).map_err(|_| "bad chunk size".to_string())?;
+                let hex = sz.trim().split(';').next().unwrap_or("0");
+                let size = usize::from_str_radix(hex, 16).map_err(|_| "bad chunk size".to_string())?;
                 if size == 0 {
-                    let mut trailer = String::new();
-                    let _ = self.reader.read_line(&mut trailer);
+                    // Drain any optional trailer headers through the terminating CRLF.
+                    loop {
+                        let mut trailer = String::new();
+                        if self.reader.read_line(&mut trailer).map_err(|e| e.to_string())? == 0 { break; }
+                        if trailer.trim_end().is_empty() { break; }
+                    }
                     break;
                 }
                 let mut buf = vec![0u8; size + 2];
                 self.reader.read_exact(&mut buf).map_err(|e| e.to_string())?;
-                out.push_str(&String::from_utf8_lossy(&buf[..size]));
+                raw_bytes.extend_from_slice(&buf[..size]);
             }
-            out
+            String::from_utf8_lossy(&raw_bytes).into_owned()
         } else if let Some(len) = content_length {
             let mut buf = vec![0u8; len];
             self.reader.read_exact(&mut buf).map_err(|e| e.to_string())?;
-            String::from_utf8_lossy(&buf).to_string()
+            String::from_utf8_lossy(&buf).into_owned()
         } else {
             let mut out = String::new();
             self.reader.read_to_string(&mut out).map_err(|e| e.to_string())?;
@@ -285,7 +314,7 @@ impl Conn {
         };
 
         if status >= 400 {
-            return Err(format!("aicontrol HTTP {} on {}: {}", status, path, &body_text[..body_text.len().min(300)]));
+            return Err(format!("aicontrol HTTP {} on {}: {}", status, path, truncate_utf8(&body_text, 300)));
         }
         Ok(body_text)
     }
@@ -629,53 +658,76 @@ const CHALLENGE_TARGET_JS: &str = r#"(() => {
 
 // ---------- solver ----------
 
+fn parse_http_authority(url: &str) -> Result<(String, u16, String), String> {
+    if url.starts_with("https://") {
+        return Err("aicontrolUrl must use http:// (TLS is not supported by the std-only solver)".to_string());
+    }
+    let rest = url.strip_prefix("http://")
+        .ok_or_else(|| "aicontrolUrl must start with http://".to_string())?;
+    let authority = rest.split('/').next().unwrap_or("");
+    if authority.is_empty() {
+        return Err("aicontrolUrl missing host".to_string());
+    }
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((h, p)) if !h.is_empty() => {
+            let port = p.parse::<u16>().map_err(|_| format!("invalid port in aicontrolUrl: {}", p))?;
+            (h.to_string(), port)
+        }
+        _ => (authority.to_string(), 9377),
+    };
+    let host_header = format!("{}:{}", host, port);
+    Ok((host, port, host_header))
+}
+
 struct Client {
     uid: String,
     conn: std::cell::RefCell<Option<Conn>>,
     addr: SocketAddr,
+    host_header: String,
 }
 
 impl Client {
     fn new(url: &str) -> Result<Self, String> {
-        let rest = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"))
-            .ok_or_else(|| "aicontrolUrl must be http://".to_string())?;
-        let mut parts = rest.splitn(2, '/');
-        let authority = parts.next().unwrap_or("127.0.0.1:9377");
-        let (host, port) = match authority.rsplit_once(':') {
-            Some((h, p)) => (h.to_string(), p.parse::<u16>().unwrap_or(9377)),
-            None => (authority.to_string(), 9377),
-        };
+        let (host, port, host_header) = parse_http_authority(url)?;
         let addr = (host.as_str(), port).to_socket_addrs().map_err(|e| e.to_string())?
             .next().ok_or_else(|| "no address".to_string())?;
         Ok(Self {
             uid: format!("solve-{}", std::process::id()),
             conn: std::cell::RefCell::new(None),
             addr,
+            host_header,
         })
     }
 
-    fn call(&self, method: &str, path: &str, body: &str, timeout_ms: u64) -> Result<J, String> {
+    fn call(&self, method: &str, path: &str, body: Option<&str>, timeout_ms: u64) -> Result<J, String> {
         let mut guard = self.conn.borrow_mut();
         if guard.is_none() {
-            *guard = Some(Conn::connect(self.addr, timeout_ms)?);
+            *guard = Some(Conn::connect(self.addr, self.host_header.clone(), timeout_ms)?);
         }
-        let attempt = guard.as_mut().unwrap().request(method, path, Some(body));
+        let attempt = match guard.as_mut() {
+            Some(c) => {
+                c.set_timeout(timeout_ms);
+                c.request(method, path, body)
+            }
+            None => Err("connection missing".into()),
+        };
         let raw = match attempt {
             Ok(v) => v,
             Err(_) => {
                 // Reconnect once (server may have closed the keep-alive).
-                *guard = Some(Conn::connect(self.addr, timeout_ms)?);
-                guard.as_mut().unwrap().request(method, path, Some(body))?
+                *guard = Some(Conn::connect(self.addr, self.host_header.clone(), timeout_ms)?);
+                let c = guard.as_mut().ok_or_else(|| "connection missing".to_string())?;
+                c.request(method, path, body)?
             }
         };
-        parse_json(&raw).map_err(|e| format!("bad JSON from {}: {} (body: {})", path, e, &raw[..raw.len().min(200)]))
+        parse_json(&raw).map_err(|e| format!("bad JSON from {}: {} (body: {})", path, e, truncate_utf8(&raw, 200)))
     }
     fn open(&self, url: &str) -> Result<String, String> {
         let body = format!(
             "{{\"userId\":{},\"sessionKey\":{},\"url\":{}}}",
             esc(&self.uid), esc(&format!("rust-{}", std::process::id())), esc(url)
         );
-        let res = self.call("POST", "/tabs", &body, 60_000)?;
+        let res = self.call("POST", "/tabs", Some(&body), 60_000)?;
         res.get("tabId").and_then(J::as_str).map(str::to_string)
             .ok_or_else(|| "aicontrol /tabs returned no tabId".into())
     }
@@ -684,7 +736,7 @@ impl Client {
             "{{\"userId\":{},\"expression\":{},\"timeoutMs\":{}}}",
             esc(&self.uid), esc(expr), timeout_ms
         );
-        let res = self.call("POST", &format!("/tabs/{}/evaluate", tab), &body, timeout_ms + 10_000)?;
+        let res = self.call("POST", &format!("/tabs/{}/evaluate", tab), Some(&body), timeout_ms + 10_000)?;
         Ok(res.get("result").cloned())
     }
     fn click(&self, tab: &str, x: i64, y: i64) -> Result<(), String> {
@@ -692,7 +744,7 @@ impl Client {
             "{{\"userId\":{},\"coordinates\":{{\"x\":{},\"y\":{}}}}}",
             esc(&self.uid), x, y
         );
-        self.call("POST", &format!("/tabs/{}/click", tab), &body, 12_000)?;
+        self.call("POST", &format!("/tabs/{}/click", tab), Some(&body), 12_000)?;
         Ok(())
     }
 
@@ -705,7 +757,7 @@ impl Client {
         let state = self.call(
             "GET",
             &format!("/sessions/{}/storage_state", self.uid),
-            "",
+            None,
             20_000,
         ).ok()?;
         let cookies = state.get("cookies")?;
@@ -723,9 +775,10 @@ impl Client {
     fn close(&self, tab: &str) {
         let mut guard = self.conn.borrow_mut();
         if guard.is_none() {
-            if let Ok(c) = Conn::connect(self.addr, 10_000) { *guard = Some(c); }
+            if let Ok(c) = Conn::connect(self.addr, self.host_header.clone(), 10_000) { *guard = Some(c); }
         }
         if let Some(c) = guard.as_mut() {
+            c.set_timeout(10_000);
             let _ = c.request("DELETE", &format!("/tabs/{}?userId={}", tab, self.uid), None);
         }
     }
@@ -742,10 +795,11 @@ impl Client {
 /// call runs detached and its exit status is ignored. `WINDOW_SIZE` matches the
 /// viewport aicontrol is told to use, so page coordinates stay stable.
 fn fullscreen_desktop() {
+    let display = env::var("DISPLAY").unwrap_or_else(|_| ":1".to_string());
     let run = |args: &[&str]| {
         let _ = Command::new("xdotool")
             .args(args)
-            .env("DISPLAY", ":1")
+            .env("DISPLAY", &display)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -754,7 +808,7 @@ fn fullscreen_desktop() {
     // `--sync` is deliberately absent: it is the call that blocked.
     if let Ok(out) = Command::new("xdotool")
         .args(["search", "--class", "aicontrol"])
-        .env("DISPLAY", ":1")
+        .env("DISPLAY", &display)
         .output()
     {
         let wins = String::from_utf8_lossy(&out.stdout);
@@ -769,9 +823,16 @@ fn fullscreen_desktop() {
     }
 }
 
+fn clamp_timeout_ms(raw: Option<f64>) -> u64 {
+    match raw {
+        Some(v) if v.is_finite() && v > 0.0 => (v as u64).clamp(1_000, 300_000),
+        _ => 45_000,
+    }
+}
+
 fn solve(cfg: &J) -> Result<String, String> {
     let url = cfg.get("url").and_then(J::as_str).ok_or("missing url")?;
-    let timeout = cfg.get("timeoutMs").and_then(J::as_num).unwrap_or(45_000.0) as u64;
+    let timeout = clamp_timeout_ms(cfg.get("timeoutMs").and_then(J::as_num));
     let aicontrol_url = cfg.get("aicontrolUrl").and_then(J::as_str)
         .unwrap_or("http://127.0.0.1:9377");
     // "auto" (default) handles both: a Turnstile widget returns a token, a
@@ -1039,4 +1100,54 @@ fn main() {
         Err(e) => println!("{{\"token\":null,\"durationMs\":0,\"error\":{},\"method\":\"aicontrol-rust\"}}", esc(&format!("{}: {}", std::any::type_name::<String>(), e))),
     }
     if debug { eprintln!("[solve] exiting at {}ms", t_start.elapsed().as_millis()); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_parser_handles_objects_arrays_and_escapes() {
+        let v = parse_json(r#"{"url":"https://example.com/a?b=1","timeoutMs":15000,"debug":true,"arr":[1,2]}"#).unwrap();
+        assert_eq!(v.get("url").and_then(J::as_str), Some("https://example.com/a?b=1"));
+        assert_eq!(v.get("timeoutMs").and_then(J::as_num), Some(15000.0));
+        assert_eq!(v.get("debug").and_then(J::as_bool), Some(true));
+        assert_eq!(v.get("arr").and_then(J::as_arr).map(|a| a.len()), Some(2));
+    }
+
+    #[test]
+    fn truncate_utf8_never_splits_multibyte_chars() {
+        let s = "hello \u{1F98A}\u{1F98A}\u{1F98A}";
+        for limit in 0..=s.len() {
+            let t = truncate_utf8(s, limit);
+            assert!(t.len() <= limit);
+            assert!(s.starts_with(t));
+        }
+    }
+
+    #[test]
+    fn parse_http_authority_rejects_https_and_invalid_ports() {
+        assert!(parse_http_authority("https://127.0.0.1:9377").is_err());
+        assert!(parse_http_authority("ftp://127.0.0.1:9377").is_err());
+        assert!(parse_http_authority("http://127.0.0.1:notaport").is_err());
+        let (h, p, hdr) = parse_http_authority("http://127.0.0.1:9377/tabs").unwrap();
+        assert_eq!((h.as_str(), p, hdr.as_str()), ("127.0.0.1", 9377, "127.0.0.1:9377"));
+        let (h2, p2, hdr2) = parse_http_authority("http://localhost").unwrap();
+        assert_eq!((h2.as_str(), p2, hdr2.as_str()), ("localhost", 9377, "localhost:9377"));
+    }
+
+    #[test]
+    fn clamp_timeout_ms_handles_edge_cases() {
+        assert_eq!(clamp_timeout_ms(None), 45_000);
+        assert_eq!(clamp_timeout_ms(Some(-500.0)), 45_000);
+        assert_eq!(clamp_timeout_ms(Some(f64::NAN)), 45_000);
+        assert_eq!(clamp_timeout_ms(Some(50.0)), 1_000);
+        assert_eq!(clamp_timeout_ms(Some(999_999.0)), 300_000);
+        assert_eq!(clamp_timeout_ms(Some(30_000.0)), 30_000);
+    }
+
+    #[test]
+    fn b64_decode_roundtrip() {
+        assert_eq!(b64decode("eyJ1cmwiOiJodHRwczovL2V4YW1wbGUuY29tIn0=").as_deref(), Some("{\"url\":\"https://example.com\"}"));
+    }
 }

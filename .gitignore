@@ -55,3 +55,4 @@ __pycache__/
 extension/config.json
 turnstile-ext/config.json
 turnstile-ext-firefox/config.json
+solver/aicontrol_solve

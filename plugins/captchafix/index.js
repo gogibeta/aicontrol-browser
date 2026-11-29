@@ -202,7 +202,7 @@ const CAPTCHAS = [
     kind: 'awswaf',
     label: 'AWS WAF Captcha',
     strategy: 'human',
-    frame: /captcha\.awswaf\.com|captcha.awswaf/i,
+    frame: /captcha\.awswaf(?:\.com)?/i,
     response: 'aws-waf-token',
   },
   {
