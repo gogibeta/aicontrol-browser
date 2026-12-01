@@ -1,0 +1,9 @@
+[package]
+name = "aicontrol-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight static Rust MCP stdio-to-HTTP bridge for aicontrol-browser (~500 KB, <5 ms startup, ~3 MB RSS)"
+license = "MIT"
+
+[dependencies]
+aicontrol-core = { path = "../aicontrol-core" }
