@@ -1,0 +1,8 @@
+[package]
+name = "aicontrol-core"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust core utilities for aicontrol-browser (ARIA snapshot compactor, Netscape cookie parser, Linux cgroup v2 memory/PSI monitor)"
+license = "MIT"
+
+[dependencies]

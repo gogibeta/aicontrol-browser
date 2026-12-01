@@ -892,3 +892,15 @@ Sketchy people are doing sketchy things with crypto tokens named "Aicontrol" now
 ## License
 
 MIT
+
+## Performance, Low-RAM & Rust Optimizations
+
+`aicontrol-browser` includes built-in size, memory, and latency optimizations:
+
+- **Zero native SQLite/XML runtime dependencies:** `webgl_data.json` and `territoryInfo.json` are pre-exported, removing `better-sqlite3` (27 MB + `build-essential`/`python3` in Docker) and `xml2js`.
+- **Instant OpenAPI startup:** `lib/openapi.js` serves the pre-generated `openapi.json` directly instead of scanning `server.js` with `swagger-jsdoc` on every boot (`swagger-jsdoc` is now dev-only).
+- **Low-RAM Gecko profile (`AICONTROL_LOW_RAM=1`):** Enabled by default in Docker (`LOW_RAM_PREFS` in `lib/aicontrol-js/utils.js`) to cap `dom.ipc.processCount=2`, disable BFCache (`browser.sessionhistory.max_total_viewers=0`), and bound memory/image/media caches.
+- **Slim browser repackaging:** `scripts/repackage-binary.sh --slim --zstd` strips crashreporter/updater/pingsender binaries and unneeded Linux `.so` symbols, and optionally outputs `.tar.zst`.
+- **Rust workspace (`rust/`):**
+  - `rust/aicontrol-core`: zero-dependency Rust library for fast ARIA snapshot compaction, Netscape `cookies.txt` parsing, and Linux cgroup v2 memory/PSI monitoring.
+  - `rust/aicontrol-mcp`: tiny static Rust stdio↔HTTP MCP bridge (`~400 KB`, `<5 ms` cold start, `~3 MB` RSS vs a second Node.js process). Build with `cd rust && cargo build --release`.

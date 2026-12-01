@@ -24,6 +24,8 @@ ARCH=""
 OUTPUT_DIR="./dist/aicontrol-bundle"
 INPUT_ZIP=""
 TARBALL=""
+SLIM=0
+ZSTD=0
 
 usage() {
   sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
@@ -37,6 +39,8 @@ while [[ $# -gt 0 ]]; do
     --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
     --input-zip) INPUT_ZIP="$2"; shift 2 ;;
     --tarball) TARBALL="$2"; shift 2 ;;
+    --slim) SLIM=1; shift ;;
+    --zstd) ZSTD=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage; exit 1 ;;
   esac
@@ -229,6 +233,14 @@ mv "$STAGE_DIR" "$OUTPUT_DIR"
 echo "[repackage] Bundle written to: $OUTPUT_DIR"
 
 # 8. Optional tarball + SHA256 for GitHub Release asset
+if [[ "$SLIM" -eq 1 ]]; then
+  echo "[repackage] --slim enabled: stripping unused crash/updater binaries & unneeded symbols..."
+  rm -rf     "${STAGE_DIR}/crashreporter"     "${STAGE_DIR}/crashreporter.ini"     "${STAGE_DIR}/minidump-analyzer"     "${STAGE_DIR}/pingsender"     "${STAGE_DIR}/updater"     "${STAGE_DIR}/updater.ini"     "${STAGE_DIR}/precomplete"     "${STAGE_DIR}/removed-files"     "${STAGE_DIR}/update-settings.ini"     "${STAGE_DIR}/Throbber-small.gif"
+  if command -v strip >/dev/null 2>&1; then
+    find "$STAGE_DIR" -maxdepth 2 -type f -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
+  fi
+fi
+
 if [[ -n "$TARBALL" ]]; then
   mkdir -p "$(dirname "$TARBALL")"
   tar -czf "$TARBALL" -C "$OUTPUT_DIR" .

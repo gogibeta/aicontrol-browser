@@ -56,3 +56,6 @@ extension/config.json
 turnstile-ext/config.json
 turnstile-ext-firefox/config.json
 solver/aicontrol_solve
+
+# Rust build artifacts
+rust/target/
