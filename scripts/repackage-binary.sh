@@ -225,14 +225,7 @@ if [[ -n "$BAD_TEXT" ]]; then
 fi
 echo "[repackage] Branding audit PASSED (0 forbidden paths, 0 forbidden text matches)."
 
-# 7. Atomically place output bundle (idempotent)
-OUT_PARENT="$(dirname "$OUTPUT_DIR")"
-mkdir -p "$OUT_PARENT"
-rm -rf "$OUTPUT_DIR"
-mv "$STAGE_DIR" "$OUTPUT_DIR"
-echo "[repackage] Bundle written to: $OUTPUT_DIR"
-
-# 8. Optional tarball + SHA256 for GitHub Release asset
+# 6b. Optional --slim stripping (before moving STAGE_DIR -> OUTPUT_DIR)
 if [[ "$SLIM" -eq 1 ]]; then
   echo "[repackage] --slim enabled: stripping unused crash/updater binaries & unneeded symbols..."
   rm -rf     "${STAGE_DIR}/crashreporter"     "${STAGE_DIR}/crashreporter.ini"     "${STAGE_DIR}/minidump-analyzer"     "${STAGE_DIR}/pingsender"     "${STAGE_DIR}/updater"     "${STAGE_DIR}/updater.ini"     "${STAGE_DIR}/precomplete"     "${STAGE_DIR}/removed-files"     "${STAGE_DIR}/update-settings.ini"     "${STAGE_DIR}/Throbber-small.gif"
@@ -241,10 +234,25 @@ if [[ "$SLIM" -eq 1 ]]; then
   fi
 fi
 
+# 7. Atomically place output bundle (idempotent)
+OUT_PARENT="$(dirname "$OUTPUT_DIR")"
+mkdir -p "$OUT_PARENT"
+rm -rf "$OUTPUT_DIR"
+mv "$STAGE_DIR" "$OUTPUT_DIR"
+echo "[repackage] Bundle written to: $OUTPUT_DIR"
+
+# 8. Optional tarball + SHA256 for GitHub Release asset
 if [[ -n "$TARBALL" ]]; then
   mkdir -p "$(dirname "$TARBALL")"
   tar -czf "$TARBALL" -C "$OUTPUT_DIR" .
   sha256sum "$TARBALL" > "${TARBALL}.sha256"
   echo "[repackage] Tarball created: $TARBALL"
   cat "${TARBALL}.sha256"
+  if [[ "$ZSTD" -eq 1 ]] && command -v zstd >/dev/null 2>&1; then
+    ZST_TARBALL="${TARBALL%.tar.gz}.tar.zst"
+    tar -C "$OUTPUT_DIR" -cf - . | zstd -T0 -15 -o "$ZST_TARBALL"
+    sha256sum "$ZST_TARBALL" > "${ZST_TARBALL}.sha256"
+    echo "[repackage] Zstd tarball created: $ZST_TARBALL"
+    cat "${ZST_TARBALL}.sha256"
+  fi
 fi
