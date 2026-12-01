@@ -229,6 +229,16 @@ echo "[repackage] Branding audit PASSED (0 forbidden paths, 0 forbidden text mat
 if [[ "$SLIM" -eq 1 ]]; then
   echo "[repackage] --slim enabled: stripping unused crash/updater binaries & unneeded symbols..."
   rm -rf     "${STAGE_DIR}/crashreporter"     "${STAGE_DIR}/crashreporter.ini"     "${STAGE_DIR}/minidump-analyzer"     "${STAGE_DIR}/pingsender"     "${STAGE_DIR}/updater"     "${STAGE_DIR}/updater.ini"     "${STAGE_DIR}/precomplete"     "${STAGE_DIR}/removed-files"     "${STAGE_DIR}/update-settings.ini"     "${STAGE_DIR}/Throbber-small.gif"
+  if [[ -d "${STAGE_DIR}/fonts/linux" ]]; then
+    rm -rf "${STAGE_DIR}/fonts/macos" "${STAGE_DIR}/fonts/windows"
+    ln -s linux "${STAGE_DIR}/fonts/macos"
+    ln -s linux "${STAGE_DIR}/fonts/windows"
+  fi
+  if [[ -d "${STAGE_DIR}/fontconfig/linux" ]]; then
+    rm -rf "${STAGE_DIR}/fontconfig/macos" "${STAGE_DIR}/fontconfig/windows"
+    ln -s linux "${STAGE_DIR}/fontconfig/macos"
+    ln -s linux "${STAGE_DIR}/fontconfig/windows"
+  fi
   if command -v strip >/dev/null 2>&1; then
     find "$STAGE_DIR" -maxdepth 2 -type f -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
   fi

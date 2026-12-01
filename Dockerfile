@@ -93,6 +93,16 @@ RUN case "${TARGETARCH}" in \
        fi \
     && rm -f /tmp/repackage-binary.sh \
     && chmod -R a+rX ${XDG_CACHE_HOME} \
+    && if [ -d ${XDG_CACHE_HOME}/aicontrol/fonts/linux ]; then \
+         rm -rf ${XDG_CACHE_HOME}/aicontrol/fonts/macos ${XDG_CACHE_HOME}/aicontrol/fonts/windows \
+         && ln -s linux ${XDG_CACHE_HOME}/aicontrol/fonts/macos \
+         && ln -s linux ${XDG_CACHE_HOME}/aicontrol/fonts/windows; \
+       fi \
+    && if [ -d ${XDG_CACHE_HOME}/aicontrol/fontconfig/linux ]; then \
+         rm -rf ${XDG_CACHE_HOME}/aicontrol/fontconfig/macos ${XDG_CACHE_HOME}/aicontrol/fontconfig/windows \
+         && ln -s linux ${XDG_CACHE_HOME}/aicontrol/fontconfig/macos \
+         && ln -s linux ${XDG_CACHE_HOME}/aicontrol/fontconfig/windows; \
+       fi \
     && test -f ${XDG_CACHE_HOME}/aicontrol/aicontrol-bin && echo "Aicontrol installed successfully"
 
 # yt-dlp is installed and verified by the enabled YouTube plugin hook below.
@@ -121,6 +131,7 @@ RUN sh scripts/install-plugin-deps.sh
 ENV NODE_ENV=production
 ENV AICONTROL_PORT=9377
 ENV AICONTROL_LOW_RAM=1
+ENV MALLOC_ARENA_MAX=2
 
 EXPOSE 9377
 

@@ -900,6 +900,7 @@ MIT
 - **Zero native SQLite/XML runtime dependencies:** `webgl_data.json` and `territoryInfo.json` are pre-exported, removing `better-sqlite3` (27 MB + `build-essential`/`python3` in Docker) and `xml2js`.
 - **Instant OpenAPI startup:** `lib/openapi.js` serves the pre-generated `openapi.json` directly instead of scanning `server.js` with `swagger-jsdoc` on every boot (`swagger-jsdoc` is now dev-only).
 - **Low-RAM Gecko profile (`AICONTROL_LOW_RAM=1`):** Enabled by default in Docker (`LOW_RAM_PREFS` in `lib/aicontrol-js/utils.js`) to cap `dom.ipc.processCount=2`, disable BFCache (`browser.sessionhistory.max_total_viewers=0`), and bound memory/image/media caches.
+- **Linux-only slim mode:** Removes `fonts/macos` (569 MB) and `fonts/windows` (322 MB) with symlinks to `fonts/linux` (shrinking the browser bundle from ~1.2 GB to ~310 MB) and sets `MALLOC_ARENA_MAX=2` to reduce glibc multi-thread RSS.
 - **Slim browser repackaging:** `scripts/repackage-binary.sh --slim --zstd` strips crashreporter/updater/pingsender binaries and unneeded Linux `.so` symbols, and optionally outputs `.tar.zst`.
 - **Rust workspace (`rust/`):**
   - `rust/aicontrol-core`: zero-dependency Rust library for fast ARIA snapshot compaction, Netscape `cookies.txt` parsing, and Linux cgroup v2 memory/PSI monitoring.
