@@ -1,4 +1,3 @@
-# Trixie (glibc 2.41), not bookworm (2.36): better-sqlite3 ships an arm64 prebuild
 # linked against GLIBC_2.38, so on bookworm it loads and then dies at runtime with
 # "version `GLIBC_2.38' not found" the first time a tab is opened. amd64 is
 # unaffected because that prebuild targets an older glibc.
@@ -102,11 +101,6 @@ WORKDIR /app
 
 COPY package.json package-lock.json postinstall.js ./
 COPY scripts/ ./scripts/
-# better-sqlite3 has no prebuild matching this node/arch, so npm ci falls back to
-# `node-gyp rebuild`, which fails on node:*-slim with "Error: not found: make".
-# Install a toolchain for the build and purge it in the same layer so it does not
-# land in the image. Independent of the glibc issue noted at the FROM line: this
-# one fails at build time on any Debian release, that one at runtime on bookworm.
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY server.js ./

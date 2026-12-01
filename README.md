@@ -904,3 +904,39 @@ MIT
 - **Rust workspace (`rust/`):**
   - `rust/aicontrol-core`: zero-dependency Rust library for fast ARIA snapshot compaction, Netscape `cookies.txt` parsing, and Linux cgroup v2 memory/PSI monitoring.
   - `rust/aicontrol-mcp`: tiny static Rust stdio↔HTTP MCP bridge (`~400 KB`, `<5 ms` cold start, `~3 MB` RSS vs a second Node.js process). Build with `cd rust && cargo build --release`.
+
+## Clean Setup & Deployment Guide
+
+### 1. Local Setup (Node.js >= 22)
+```bash
+git clone https://github.com/gogibeta/aicontrol-browser.git
+cd aicontrol-browser
+npm ci
+AICONTROL_LOW_RAM=1 npm start
+```
+The REST server listens on `http://127.0.0.1:9377` (`GET /health`, `GET /docs`, `GET /openapi.json`).
+
+### 2. Docker Setup (Low-RAM Default)
+```bash
+docker build -t aicontrol-browser .
+docker run -d --name aicontrol-browser -p 9377:9377 -e AICONTROL_LOW_RAM=1 aicontrol-browser
+```
+
+### 3. Build Lightweight Rust MCP Bridge (`aicontrol-mcp`)
+Replaces spawning a second 50–80 MB Node.js process with a **327 KB** static binary (`<5 ms` startup, `~3 MB` RSS):
+```bash
+cd rust
+cargo test
+cargo build --release
+# Binary output: rust/target/release/aicontrol-mcp
+AICONTROL_BASE_URL=http://127.0.0.1:9377 ./target/release/aicontrol-mcp
+```
+
+### 4. Slim Browser Bundle Repackaging
+Strip crashreporter, updater, pingsender, and unneeded Linux `.so` symbols (optionally emitting `.tar.zst`):
+```bash
+./scripts/repackage-binary.sh --slim --zstd --tarball dist/aicontrol-slim.tar.gz
+```
+
+### 5. Human-in-the-Loop Challenge Handoff (VNC)
+When a website requires manual verification or login, enable `plugins/vnc` so you can take over the live desktop session, complete verification, and let the agent continue using the persisted profile (`plugins/persistence`).
