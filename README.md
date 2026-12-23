@@ -924,7 +924,7 @@ docker run -d --name aicontrol-browser -p 9377:9377 -e AICONTROL_LOW_RAM=1 aicon
 ```
 
 ### 3. Build Lightweight Rust MCP Bridge (`aicontrol-mcp`)
-Replaces spawning a second 50–80 MB Node.js process with a **327 KB** static binary (`<5 ms` startup, `~3 MB` RSS):
+Replaces spawning a second 50–80 MB Node.js MCP process with a **~363 KB** static binary (`<5 ms` startup, `~3 MB` RSS). Full parity: all 31 contract tools (upload, table_rows, mouse_wheel, drag, init_script, export_storage_state, import_local_storage, select, extract, import_cookies included) plus `health`; `aicontrol_` prefixed names also accepted. The Node REST server remains required: it owns Playwright/Juggler browser launch, page operations, captchafix and plugins — Rust replaces the MCP adapter, cookie parsing, snapshot compaction, cgroup metrics and solver, not the Playwright driver.
 ```bash
 cd rust
 cargo test
