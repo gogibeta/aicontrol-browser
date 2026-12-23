@@ -3870,7 +3870,11 @@ app.post('/tabs/:tabId/navigate', async (req, res) => {
   const tabId = req.params.tabId;
   
   try {
-    const { userId, url, macro, query, sessionKey, listItemId } = req.body;
+    const { userId, url, macro, query, sessionKey, listItemId, settleMs, waitForNetwork } = req.body;
+    const navSettleMs = Math.min(15000, Math.max(0,
+      Number.isFinite(Number(settleMs)) && settleMs !== undefined
+        ? Number(settleMs)
+        : Number(process.env.AICONTROL_NAVIGATE_SETTLE_MS ?? 800)));
     if (!userId) return res.status(400).json({ error: 'userId required' });
 
     let session = sessions.get(normalizeUserId(userId));
@@ -4200,11 +4204,48 @@ app.post('/tabs/:tabId/navigate', async (req, res) => {
           }
         }
         
+        // Settle + challenge-interstitial wait: Cloudflare-style "Just a
+        // moment..." pages (producthunt/npm) clear on their own given a few
+        // seconds; returning at domcontentloaded snapshots the interstitial.
+        let challengeWaitedMs = 0;
+        let splashDismissed = false;
+        try {
+          // Geo country-splash (e.g. Best Buy from a non-US IP): the splash
+          // offers an explicit same-site "nosplash" link; following it is
+          // the page's own country choice, not a form submit.
+          const splashTitle = await tabState.page.title().catch(() => '');
+          if (/select your country|choose a country/i.test(splashTitle)) {
+            const clicked = await tabState.page.evaluate(() => {
+              const a = [...document.querySelectorAll('a')]
+                .find((x) => /intl=nosplash/.test(x.href));
+              if (a) { a.click(); return true; }
+              return false;
+            }).catch(() => false);
+            if (clicked) {
+              splashDismissed = true;
+              await tabState.page.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
+            }
+          }
+          if (waitForNetwork) {
+            await tabState.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+          }
+          if (navSettleMs > 0) await tabState.page.waitForTimeout(navSettleMs);
+          const challengeDeadline = Date.now() + 12000;
+          while (Date.now() < challengeDeadline) {
+            const title = await tabState.page.title().catch(() => '');
+            if (!/just a moment|checking your browser|verify you are human|attention required/i.test(title)) break;
+            challengeWaitedMs += 1000;
+            await tabState.page.waitForTimeout(1000);
+          }
+        } catch { /* settle is best-effort; navigation itself already succeeded */ }
         tabState.refs = await buildRefs(tabState.page);
         return {
           ok: true,
           tabId,
           url: tabState.page.url(),
+          settleMs: navSettleMs,
+          challengeWaitedMs,
+          splashDismissed,
           refsAvailable: tabState.refs.size > 0,
           httpStatus: navigationHttpStatus,
           navigationOk: navigationHttpStatus === null || navigationHttpStatus < 400,

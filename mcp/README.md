@@ -2,7 +2,7 @@
 
 A standalone [Model Context Protocol](https://modelcontextprotocol.io) server that exposes aicontrol-browser to any MCP-compatible host — Claude Code, Cursor, etc. — without requiring OpenClaw.
 
-It mirrors the existing OpenClaw plugin **1:1**: same 12 tool names, identical JSON-Schema parameters, and the same REST routes. Whether an agent reaches aicontrol via OpenClaw or MCP, the behavior is identical.
+It mirrors the existing OpenClaw plugin **1:1**: same 31 tool names, identical JSON-Schema parameters, and the same REST routes. Whether an agent reaches aicontrol via OpenClaw or MCP, the behavior is identical.
 
 The initial MCP server implementation was contributed by [@epicsagas](https://github.com/epicsagas).
 
@@ -15,7 +15,7 @@ The MCP server is a thin stdio client over the aicontrol REST server. Two pieces
 
 Registering the MCP server does **not** require being inside the aicontrol-browser checkout. The examples below work from any directory.
 
-`mcp/` is also an **independently installable package** (`@askjo/aicontrol-browser-mcp`, its own `package.json`). It depends on nothing but `@modelcontextprotocol/sdk` — no `aicontrol-js`, `playwright-core`, `express`, or the ~300MB browser binary download that the core server pulls in. Tool names, JSON-Schema parameters, REST routes, and response shaping are defined in `mcp/lib/tool-contracts.mjs`, which ships inside the standalone package. The OpenClaw plugin (`plugin.ts`) imports the same canonical module, so the two hosts cannot drift. See **Option D** below if you only want the MCP adapter (e.g. pointing `AICONTROL_BASE_URL` at a REST server running elsewhere).
+`mcp/` is also an **independently installable package** (`@askjo/aicontrol-browser-mcp`, its own `package.json`). It depends on nothing but `@modelcontextprotocol/sdk` — no `aicontrol-js`, `playwright-core`, `express`, or the external browser bundle the core server requires via AICONTROL_EXECUTABLE. Tool names, JSON-Schema parameters, REST routes, and response shaping are defined in `mcp/lib/tool-contracts.mjs`, which ships inside the standalone package. The OpenClaw plugin (`plugin.ts`) imports the same canonical module, so the two hosts cannot drift. See **Option D** below if you only want the MCP adapter (e.g. pointing `AICONTROL_BASE_URL` at a REST server running elsewhere).
 
 ## 1. Start the REST server
 
@@ -23,7 +23,7 @@ Clone the repo and start the server (one-time binary download on first run):
 
 ```bash
 git clone https://github.com/jo-inc/aicontrol-browser && cd aicontrol-browser
-npm install   # downloads Aicontrol (~300MB) on first run
+npm install   # no browser download; set AICONTROL_EXECUTABLE to an external bundle (see root README)
 npm start     # → http://localhost:9377
 ```
 
@@ -45,7 +45,7 @@ npm install -g @askjo/aicontrol-browser
 npx -y @askjo/aicontrol-browser-mcp
 
 # Option D — MCP adapter only, no core server deps (lightest footprint)
-#   Skips aicontrol-js/playwright-core/express and the browser binary download —
+#   Skips aicontrol-js/playwright-core/express and the external browser bundle —
 #   use this if a aicontrol-browser REST server is already running (locally or
 #   remotely) and you only need the stdio adapter.
 git clone https://github.com/jo-inc/aicontrol-browser && cd aicontrol-browser/mcp

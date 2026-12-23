@@ -129,6 +129,16 @@ fn extract_json_id(json: &str) -> Option<String> {
     }
 }
 
+fn extract_json_num(json: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\"");
+    let idx = json.find(&needle)?;
+    let rest = &json[idx + needle.len()..];
+    let colon = rest.find(':')?;
+    let after = rest[colon + 1..].trim_start();
+    let end = after.find(|c: char| !(c.is_ascii_digit() || c == '-' || c == '.')).unwrap_or(after.len());
+    if end == 0 { None } else { Some(after[..end].to_string()) }
+}
+
 fn http_request(cfg: &Config, method: &str, path: &str, body: Option<&str>) -> Result<(u16, String), String> {
     let addr = format!("{}:{}", cfg.host, cfg.port);
     let mut stream = TcpStream::connect(&addr).map_err(|e| format!("connect {addr}: {e}"))?;
@@ -166,7 +176,7 @@ fn http_request(cfg: &Config, method: &str, path: &str, body: Option<&str>) -> R
 }
 
 fn tools_list_json() -> &'static str {
-    r#"{"tools":[{"name":"health","description":"Check aicontrol-browser server health and memory status","inputSchema":{"type":"object","properties":{}}},{"name":"create_tab","description":"Create a new browser tab","inputSchema":{"type":"object","properties":{"url":{"type":"string"}}}},{"name":"navigate","description":"Navigate an existing tab to a URL","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"url":{"type":"string"}},"required":["tabId","url"]}},{"name":"snapshot","description":"Capture a compacted accessibility snapshot of a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"click","description":"Click an element by ref or selector","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"ref":{"type":"string"},"selector":{"type":"string"}},"required":["tabId"]}},{"name":"type_text","description":"Type text into an element","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"ref":{"type":"string"},"text":{"type":"string"}},"required":["tabId","text"]}},{"name":"close_tab","description":"Close a browser tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}}]}"#
+    r#"{"tools":[{"name":"health","description":"Check aicontrol-browser server health and memory status","inputSchema":{"type":"object","properties":{}}},{"name":"create_tab","description":"Create a new browser tab","inputSchema":{"type":"object","properties":{"url":{"type":"string"}}}},{"name":"navigate","description":"Navigate an existing tab to a URL","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"url":{"type":"string"}},"required":["tabId","url"]}},{"name":"snapshot","description":"Capture a compacted accessibility snapshot of a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"click","description":"Click an element by ref or selector","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"ref":{"type":"string"},"selector":{"type":"string"}},"required":["tabId"]}},{"name":"type_text","description":"Type text into an element","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"ref":{"type":"string"},"text":{"type":"string"}},"required":["tabId","text"]}},{"name":"close_tab","description":"Close a browser tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"evaluate","description":"Evaluate JavaScript in a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"expression":{"type":"string"}},"required":["tabId","expression"]}},{"name":"scroll","description":"Scroll a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"direction":{"type":"string"},"amount":{"type":"number"}},"required":["tabId"]}},{"name":"press","description":"Press a key in a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"key":{"type":"string"}},"required":["tabId","key"]}},{"name":"back","description":"Navigate back","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"forward","description":"Navigate forward","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"refresh","description":"Reload a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"links","description":"List links in a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"images","description":"List images in a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"ax","description":"Accessibility tree of a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"actionables","description":"Actionable elements in a tab","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"list_tabs","description":"List open tabs","inputSchema":{"type":"object","properties":{}}},{"name":"screenshot","description":"Screenshot a tab (base64 in response)","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}},{"name":"wait","description":"Wait for page readiness","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"timeout":{"type":"number"}},"required":["tabId"]}},{"name":"viewport","description":"Set tab viewport size","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"},"width":{"type":"number"},"height":{"type":"number"}},"required":["tabId","width","height"]}},{"name":"activate","description":"Bring a tab to front","inputSchema":{"type":"object","properties":{"tabId":{"type":"string"}},"required":["tabId"]}}]}"#
 }
 
 fn handle_tool_call(cfg: &Config, line: &str) -> Result<String, String> {
@@ -176,6 +186,13 @@ fn handle_tool_call(cfg: &Config, line: &str) -> Result<String, String> {
     let elem_ref = extract_json_str(line, "ref");
     let selector = extract_json_str(line, "selector");
     let text = extract_json_str(line, "text");
+    let expression = extract_json_str(line, "expression");
+    let key = extract_json_str(line, "key");
+    let direction = extract_json_str(line, "direction");
+    let amount = extract_json_num(line, "amount");
+    let width = extract_json_num(line, "width");
+    let height = extract_json_num(line, "height");
+    let timeout = extract_json_num(line, "timeout");
 
     let (status, resp) = match name.as_str() {
         "health" => http_request(cfg, "GET", "/health", None)?,
@@ -244,6 +261,50 @@ fn handle_tool_call(cfg: &Config, line: &str) -> Result<String, String> {
                 &format!("/tabs/{tid}?userId={}", cfg.user_id),
                 None,
             )?
+        }
+
+        "evaluate" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            let expr = expression.ok_or("missing expression")?;
+            let body = format!(r#"{{"userId":{},"expression":{}}}"#, json_escape(&cfg.user_id), json_escape(&expr));
+            http_request(cfg, "POST", &format!("/tabs/{tid}/evaluate"), Some(&body))?
+        }
+        "scroll" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            let body = format!(r#"{{"userId":{},"direction":{},"amount":{}}}"#,
+                json_escape(&cfg.user_id),
+                json_escape(direction.as_deref().unwrap_or("down")),
+                amount.as_deref().unwrap_or("600"));
+            http_request(cfg, "POST", &format!("/tabs/{tid}/scroll"), Some(&body))?
+        }
+        "press" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            let k = key.ok_or("missing key")?;
+            let body = format!(r#"{{"userId":{},"key":{}}}"#, json_escape(&cfg.user_id), json_escape(&k));
+            http_request(cfg, "POST", &format!("/tabs/{tid}/press"), Some(&body))?
+        }
+        "back" | "forward" | "refresh" | "activate" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            let body = format!(r#"{{"userId":{}}}"#, json_escape(&cfg.user_id));
+            http_request(cfg, "POST", &format!("/tabs/{tid}/{name}"), Some(&body))?
+        }
+        "links" | "images" | "ax" | "actionables" | "screenshot" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            http_request(cfg, "GET", &format!("/tabs/{tid}/{name}?userId={}", cfg.user_id), None)?
+        }
+        "list_tabs" => http_request(cfg, "GET", &format!("/tabs?userId={}", cfg.user_id), None)?,
+        "wait" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            let body = format!(r#"{{"userId":{},"timeout":{}}}"#, json_escape(&cfg.user_id), timeout.as_deref().unwrap_or("10000"));
+            http_request(cfg, "POST", &format!("/tabs/{tid}/wait"), Some(&body))?
+        }
+        "viewport" => {
+            let tid = tab_id.ok_or("missing tabId")?;
+            let body = format!(r#"{{"userId":{},"width":{},"height":{}}}"#,
+                json_escape(&cfg.user_id),
+                width.as_deref().unwrap_or("1920"),
+                height.as_deref().unwrap_or("1080"));
+            http_request(cfg, "POST", &format!("/tabs/{tid}/viewport"), Some(&body))?
         }
         other => return Err(format!("Unknown tool: {other}")),
     };
